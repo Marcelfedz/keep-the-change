@@ -14,6 +14,7 @@ var hands := Hands.new()
 var hud := Hud.new()
 var gerald := Gerald.new()
 var shop := Shop.new()
+var sound := Sound.new()
 var player := Player.new()
 
 func _ready() -> void:
@@ -25,7 +26,7 @@ func _ready() -> void:
 	gerald.says.connect(hud.say); gerald.meltdown.connect(_meltdown); rang.connect(_rang)
 	coins.world = world; coins.hill = hill; coins.office = office; coins.hand = hands.mouth; coins.paid.connect(_paid); add_child(coins)
 	player.world = world; player.hill = hill; player.position = Vector3(0, 0, 3.2); add_child(player)
-	hands.game = self; player.cam.add_child(hands); hud.game = self; add_child(hud); shop.game = self; add_child(shop)
+	hands.game = self; player.cam.add_child(hands); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
 	var dev := Dev.new(); dev.game = self; add_child(dev)
 	if not dev.active: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

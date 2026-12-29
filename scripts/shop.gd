@@ -1,6 +1,7 @@
 class_name Shop extends CanvasLayer
 ## Upgrades. TAB opens it anywhere; click a card or press 1 to 5. The world keeps going.
 
+signal refused
 const KEYS := ["tool", "paws", "pockets", "shoes", "spite"]
 const ICON := {"paws": "paw_r", "pockets": "i_pockets", "shoes": "i_shoes", "spite": "i_spite"}
 var game: Node3D
@@ -60,7 +61,8 @@ func refresh() -> void:
 		for st in ["normal", "hover", "pressed"]: c.b.add_theme_stylebox_override(st, Hud.box(Hud.PAPER if ok or p < 0 else Color("b9b2a6"), 22, 6, Color("e08a48") if ok else Hud.INK))
 
 func _buy(k: String) -> void:
-	if game.buy(k):
+	if not game.buy(k): refused.emit()
+	else:
 		var b: Button = cards[k].b; b.scale = Vector2.ONE * 1.14; b.create_tween().tween_property(b, "scale", Vector2.ONE, .3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	refresh()
 

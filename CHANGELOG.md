@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.5.0] - 2026-12-29
+
+### Added
+- Thirty-five sound effects, all synthesised by `art/audio.py`: coins, bell, shutter, meltdown and Gerald's mumbling.
+- Paying without a pause climbs a musical scale.
+- Waiting-room music that speeds up a little as Gerald gets angry.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added
