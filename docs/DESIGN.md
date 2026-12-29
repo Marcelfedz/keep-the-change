@@ -37,9 +37,9 @@ El enfado baja solo si dejas de molestar: premia ir rápido, pero nunca castiga 
 | Herramienta | Carga | Gracia |
 |---|---|---|
 | Patas | 5 | Gerald cuenta en voz alta |
-| Calcetín usado | 40 | huele |
-| Cubo | 200 | |
-| Carretilla | 1.000 | |
+| Calcetín usado | 30 | huele |
+| Cubo | 120 | |
+| Carretilla | 500 | |
 | Soplador de hojas | chorro | ya no hace falta caminar |
 | Cañón de monedas | 8.000 | puntería opcional |
 | Camión volquete | 40.000 | dentro del edificio |
@@ -59,10 +59,10 @@ Tarjetas grandes con icono, nivel y precio; casi sin texto.
 
 | | Céntimos | Lugar | Gerald contraataca con |
 |---|---|---|---|
-| 1 | 20.000 | Recepción | paciencia |
-| 2 | 80.000 | Oficina | pausa del café, "ventanilla equivocada" |
-| 3 | 250.000 | Archivo | formulario 27-B, recargos |
-| 4 | 650.000 | Cámara acorazada | la dirección |
+| 1 | 50.000 | Recepción | paciencia |
+| 2 | 150.000 | Oficina | pausa del café, "ventanilla equivocada" |
+| 3 | 300.000 | Archivo | formulario 27-B, recargos |
+| 4 | 500.000 | Cámara acorazada | la dirección |
 
 El montón es el mismo todo el juego: el millón se ve entero desde el primer segundo y nunca se rellena. Lo pagado se acumula en la oficina de Gerald y lo va enterrando.
 

@@ -14,6 +14,7 @@ var bob := 0.0
 var cam := Camera3D.new()
 ## Set by bots and tests instead of the keyboard.
 var auto_move := Vector2.ZERO
+var frozen := false
 
 func _ready() -> void:
 	cam.fov = 75; cam.near = .03; cam.far = 80; cam.position.y = EYE; add_child(cam)
@@ -34,14 +35,14 @@ func ground(p: Vector3) -> float: return maxf(world.floor_at(p), hill.height_at(
 
 func _physics_process(dt: float) -> void:
 	var i := auto_move
-	if i == Vector2.ZERO:
+	if i == Vector2.ZERO and not frozen:
 		i.x = float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
 		i.y = float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
 	i = i.limit_length()
 	var want := (Basis(Vector3.UP, yaw) * Vector3(i.x, 0, -i.y)) * speed
 	var k := 1.0 - exp(-dt * (14.0 if on_floor else 4.0))
 	vel.x = lerpf(vel.x, want.x, k); vel.z = lerpf(vel.z, want.z, k); vel.y -= 18.0 * dt
-	if on_floor and Input.is_physical_key_pressed(KEY_SPACE): vel.y = 6.2; on_floor = false
+	if on_floor and not frozen and Input.is_physical_key_pressed(KEY_SPACE): vel.y = 6.2; on_floor = false
 	var p := world.push_out(position + Vector3(vel.x, 0, vel.z) * dt, R); p.y += vel.y * dt
 	var g := ground(p)
 	if p.y <= g or (on_floor and vel.y <= 0 and p.y < g + .3): p.y = lerpf(p.y, g, .5) if g > p.y + .02 and g < p.y + .5 else g; vel.y = 0; on_floor = true

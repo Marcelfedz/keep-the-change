@@ -30,6 +30,9 @@ func _views() -> void:
 	if args.has("paid"): game.office.add(Vector3(0, 0, -4.6), int(args.paid)); game.hill.take(Vector3(0, 0, 8), int(args.paid)); game.state.paid = int(args.paid)
 	if args.has("anger"): game.gerald.anger = float(args.anger); game.gerald.speak(Lines.pick("furious" if game.gerald.anger > 75 else "calm"), true)
 	if args.has("melt"): game.gerald.annoy(100)
+	if args.has("tool"): game.state.tool = int(args.tool); game.hands.equip(); game.state.carried = game.state.cap()
+	if args.has("petty"): game.state.petty = float(args.petty)
+	if args.has("shop"): game.shop.toggle()
 	if args.has("carry"): game.state.carried = int(args.carry)
 	for v in String(args.views).split(";"):
 		var f := v.split_floats(","); var c: Camera3D = game.player.cam
@@ -49,10 +52,16 @@ func count() -> int: return game.hill.total + game.state.carried + game.coins.lo
 func test_pay() -> void:
 	var p: Player = game.player; var trips := int(args.get("trips", "4"))
 	for t in trips:
-		await go(Vector3(0, 0, 7)); p.look_to(game.hill.nearest(p.position)); game.hands.auto = true; await frames(80); game.hands.auto = false
+		await reach_hill(); game.hands.auto = true; await frames(80); game.hands.auto = false
 		check(game.state.carried == game.state.cap(), "trip %d: full load, %d" % [t, game.state.carried]); check(count() == State.ALL, "count while carrying")
 		await go(Vector3(0, 0, -.6)); p.look_to(Hands.TARGET); game.hands.auto = true; await frames(110); game.hands.auto = false
 	await frames(120); check(game.state.paid == trips * game.state.cap(), "paid %d" % game.state.paid); check(count() == State.ALL, "count at the end"); check(game.office.total + game.coins.in_office_air() == game.state.paid, "Gerald has them")
+
+## Walks up to the closest coins and looks at them.
+func reach_hill() -> void:
+	var p: Player = game.player; var c: Vector3 = game.hill.nearest(p.position); var d := p.position - c; d.y = 0
+	if d.length() > 1.8: await go(c + d.normalized() * 1.5)
+	p.look_to(game.hill.nearest(p.position))
 
 func go(to: Vector3) -> void:
 	var p: Player = game.player
@@ -61,6 +70,12 @@ func go(to: Vector3) -> void:
 		if d.length() < .25: break
 		p.look(atan2(-d.x, -d.z), 0); p.auto_move = Vector2(0, 1); await get_tree().physics_frame
 	p.auto_move = Vector2.ZERO; await frames(6)
+
+## A held click that slips off the heap must not throw the load away.
+func test_slip() -> void:
+	var p: Player = game.player; await reach_hill(); game.hands.auto = true; await frames(40); var had: int = game.state.carried
+	p.look(0, 0); await frames(60); check(game.state.carried == had and had > 0, "still holding %d after slipping off" % had)
+	game.hands.auto = false; await frames(3); game.hands.auto = true; await frames(90); check(game.state.carried < had, "a new click throws"); game.hands.auto = false
 
 ## Anger, meltdown, shutter, bell and coming back.
 func test_gerald() -> void:
@@ -74,6 +89,44 @@ func test_gerald() -> void:
 	game.coins.spawn(Vector3(5, 2, -1), Vector3(0, 1, -9), 1); game.hill.take(Vector3(0, 0, 9), 1); await frames(40); check(s.paid == paid + 1, "the side window does not")
 	await frames(150); check(g.away <= 0 and g.anger < 30, "comes back calm"); await frames(60); check(g.closed == 0, "shutter open")
 	for k in Lines.SAY: check(Lines.pick(k) != Lines.pick(k), "no repeats in " + k)
+
+## Buys in a sensible order while playing the whole of Window 1, and prints how long each step takes.
+func test_economy() -> void:
+	var s: State = game.state; var t0 := Engine.get_physics_frames(); var bought: Array[String] = []; var trips := 0; var goal := int(args.get("goal", str(State.GOALS[0]))); var longest := 0; var last := t0
+	game.bought.connect(func(w): bought.append(w))
+	while s.paid < goal and trips < 200:
+		await reach_hill(); game.hands.auto = true
+		for i in 400:
+			await get_tree().physics_frame
+			if s.carried >= s.cap(): break
+			if i % 60 == 59: await reach_hill()
+		game.hands.auto = false; await frames(10); await go(Vector3(0, 0, -.4)); game.player.look_to(Hands.TARGET)
+		while game.gerald.away > 0: await get_tree().physics_frame
+		await frames(12); game.hands.auto = true
+		for i in 200:
+			await get_tree().physics_frame
+			if s.carried == 0: break
+		game.hands.auto = false; await frames(20); trips += 1
+		if args.has("v"): print("[eco] trip %d paid %d carried %d cap %d loose %d pos %s f %d" % [trips, s.paid, s.carried, s.cap(), game.coins.loose(), game.player.position.snappedf(.1), Engine.get_physics_frames() - t0])
+		for k in ["tool", "paws", "pockets", "shoes", "spite"]:
+			if k != "tool" and s.price("tool") > 0 and s.price(k) > s.price("tool") * .3: continue
+			if game.buy(k):
+				var now := Engine.get_physics_frames(); longest = maxi(longest, now - last); last = now
+				if k == "tool": print("[eco] %4d s  %s, paid %d, trip %d" % [(now - t0) / 60, State.TOOLS[s.tool].name, s.paid, trips])
+	var secs := (Engine.get_physics_frames() - t0) / 60
+	print("[eco] %4d s  done, %d trips, %d meltdowns, %d things bought, longest wait %d s, %d points left" % [secs, trips, game.gerald.melts, bought.size(), longest / 60, s.petty])
+	check(s.paid >= goal, "window 1 paid"); check(count() == State.ALL, "count"); check(s.tool == 3, "reached the wheelbarrow"); check(secs > 240 and secs < 900, "takes between 4 and 15 minutes")
+
+## Where the milliseconds go.
+func test_speed() -> void:
+	var cost := func(what: String, n: int, f: Callable) -> void:
+		var a := Time.get_ticks_usec()
+		for i in n: f.call()
+		print("[speed] %-22s %.3f ms" % [what, (Time.get_ticks_usec() - a) / 1000.0 / n])
+	cost.call("coins, none flying", 60, game.coins._physics_process.bind(.016)); cost.call("hud", 60, game.hud._process.bind(.016)); cost.call("shop.anything", 60, game.shop.anything)
+	cost.call("gerald", 60, game.gerald._process.bind(.016)); cost.call("hands", 60, game.hands._physics_process.bind(.016)); cost.call("nearest", 5, game.hill.nearest.bind(Vector3.ZERO))
+	for n in [1, 30, 200]: cost.call("take %d" % n, 10, game.hill.take.bind(Vector3(0, 0, 8), n))
+	cost.call("texture", 10, func(): game.hill.tex.update(game.hill._image())); var a := Time.get_ticks_usec(); await frames(120); print("[speed] whole idle frame       %.3f ms" % ((Time.get_ticks_usec() - a) / 120000.0))
 
 ## Random digging and dropping of every size, down to the last coin.
 func test_heap() -> void:
