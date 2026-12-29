@@ -117,6 +117,13 @@ func test_economy() -> void:
 	print("[eco] %4d s  done, %d trips, %d meltdowns, %d things bought, longest wait %d s, %d points left" % [secs, trips, game.gerald.melts, bought.size(), longest / 60, s.petty])
 	check(s.paid >= goal, "window 1 paid"); check(count() == State.ALL, "count"); check(s.tool == 3, "reached the wheelbarrow"); check(secs > 240 and secs < 900, "takes between 4 and 15 minutes")
 
+## Every event makes its noise.
+func test_sound() -> void:
+	var p: Player = game.player; await reach_hill(); game.hands.auto = true; await frames(80); game.hands.auto = false; await go(Vector3(0, 0, -.6)); p.look_to(Hands.TARGET); game.hands.auto = true; await frames(110); game.hands.auto = false
+	await frames(4); p.look_to(Gerald.BELL + Vector3(0, .1, 0)); game.hands.auto = true; await frames(10); game.hands.auto = false; game.state.petty = 45; game.buy("tool"); game.shop._buy("tool"); game.gerald.annoy(100); await frames(400)
+	for k in ["grab", "throw", "pay", "coin", "step", "bell", "buy", "nope", "talk", "meltdown", "shutter"]: check(game.sound.played.get(k, 0) > 0, "%s x%d" % [k, game.sound.played.get(k, 0)])
+	check(game.sound.music.playing, "music plays")
+
 ## Where the milliseconds go.
 func test_speed() -> void:
 	var cost := func(what: String, n: int, f: Callable) -> void:
