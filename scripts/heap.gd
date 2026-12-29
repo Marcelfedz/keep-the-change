@@ -28,6 +28,7 @@ static func coin_mesh(sides := 10, bottom := true) -> ArrayMesh:
 
 ## Coins are only drawn within "reach" of the middle.
 func setup(area: Rect2, density: float, rng_seed: int, reach := 99.0) -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # so it is there behind the menu
 	origin = area.position; nx = int(area.size.x / CELL); nz = int(area.size.y / CELL); h.resize(nx * nz)
 	tex = ImageTexture.create_from_image(_image())
 	var g := PlaneMesh.new(); g.size = area.size; g.subdivide_width = nx - 1; g.subdivide_depth = nz - 1

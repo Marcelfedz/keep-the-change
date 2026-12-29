@@ -2,6 +2,7 @@ class_name Dev extends Node
 ## Tests and screenshots: godot --path . -- --test=walk   or   -- --views="0,1.5,3,0,0;..." (x,y,z,yaw,pitch in degrees)
 
 var game: Node3D
+var t0 := 0
 var active := false
 var args := {}
 var fails := 0
@@ -32,6 +33,7 @@ func _views() -> void:
 	if args.has("melt"): game.gerald.annoy(100)
 	if args.has("tool"): game.state.tool = int(args.tool); game.hands.equip(); game.state.carried = game.state.cap()
 	if args.has("petty"): game.state.petty = float(args.petty)
+	if args.get("page", "") == "receipt": game.state.seconds = 640; game.state.melts = 17; game.menu.playing = true; game.menu.receipt()
 	if args.has("shop"): game.shop.toggle()
 	if args.has("carry"): game.state.carried = int(args.carry)
 	for v in String(args.views).split(";"):
@@ -116,6 +118,23 @@ func test_economy() -> void:
 	var secs := (Engine.get_physics_frames() - t0) / 60
 	print("[eco] %4d s  done, %d trips, %d meltdowns, %d things bought, longest wait %d s, %d points left" % [secs, trips, game.gerald.melts, bought.size(), longest / 60, s.petty])
 	check(s.paid >= goal, "window 1 paid"); check(count() == State.ALL, "count"); check(s.tool == 3, "reached the wheelbarrow"); check(secs > 240 and secs < 900, "takes between 4 and 15 minutes")
+
+## What you had is what you get back, even from a damaged file.
+func test_save() -> void:
+	var s: State = game.state; var v: Saver = game.saver; v.path = "user://test_save.json"; v.wipe(); check(not v.restore(), "nothing to load at first")
+	game.hill.take(Vector3(1, 0, 8), 7010); game._paid(7000, Hands.TARGET); game.office.add(Vector3(0, 0, -5), 7000); s.carried = 10; s.petty = 5000; for k in ["tool", "tool", "paws", "spite", "shoes"]: game.buy(k)
+	game.hill.take(Vector3(-2, 0, 9), 30); game.coins.spawn(Vector3(4, 2, 3), Vector3.ZERO, 30); var want := [s.paid, s.carried, int(s.petty), s.tool, s.levels.duplicate()]; var dug: float = game.hill.height_at(1, 8); v.save()
+	game.state = State.new(); game.hill.fill_cone(State.ALL, Vector2(0, 13), 7.4); game.office.h.fill(0); game.office.total = 0; game.coins.state.fill(Coins.FREE)
+	check(v.restore(), "loads"); s = game.state; game.refit(); check([s.paid, s.carried, int(s.petty), s.tool, s.levels] == want, "same numbers %s" % [want]); check(count() == State.ALL and game.office.total == s.paid, "count"); check(absf(game.hill.height_at(1, 8) - dug) < .02, "same hole"); check(game.player.speed > 5, "shoes still on")
+	for junk in ["", "{", "[]", "{\"paid\": 5}", JSON.stringify({"paid": 99, "carried": 1, "hill": "AAAA", "office": ""})]:
+		var f := FileAccess.open(v.path, FileAccess.WRITE); f.store_string(junk); f.close(); v.restore(); check(game.hill.total + game.state.paid + game.state.carried == State.ALL, "survives a damaged file: " + junk.left(20))
+	v.wipe(); check(not FileAccess.file_exists("user://test_save.json"), "wiped")
+
+## Menu flow and the end of the window.
+func test_menu() -> void:
+	var m: Menu = game.menu; m.playing = false; m.process_mode = Node.PROCESS_MODE_ALWAYS; process_mode = Node.PROCESS_MODE_ALWAYS; m.show_page("title"); check(get_tree().paused and not game.hud.visible, "title pauses"); check(m.resume.text == "PLAY" and not m.fresh.visible, "first time says play")
+	m._resume(); check(m.pages.ticket.visible, "then the ticket"); m._start(); check(not get_tree().paused and game.hud.visible and not game.player.frozen, "then the game")
+	game.shop.toggle(); m.show_page("title"); check(not game.shop.visible and m.resume.text == "RESUME", "pause closes the shop"); m._start(); args["receipt"] = "1"; game._paid(State.GOALS[0], Hands.TARGET); check(game.state.window == 1, "window 1 done"); await frames(200); check(m.pages.receipt.visible, "receipt"); m._start(); check(not m.visible, "keep paying")
 
 ## Every event makes its noise.
 func test_sound() -> void:

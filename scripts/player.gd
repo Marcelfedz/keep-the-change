@@ -13,6 +13,7 @@ var on_floor := true
 var bob := 0.0
 var cam := Camera3D.new()
 ## Set by bots and tests instead of the keyboard.
+var sensitivity := .0024
 var auto_move := Vector2.ZERO
 var frozen := false
 
@@ -21,7 +22,7 @@ func _ready() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		look(yaw - e.relative.x * .0024, pitch - e.relative.y * .0024)
+		look(yaw - e.relative.x * sensitivity, pitch - e.relative.y * sensitivity)
 
 func look(y: float, p: float) -> void:
 	yaw = wrapf(y, -PI, PI); pitch = clampf(p, -1.5, 1.5); rotation.y = yaw; cam.rotation.x = pitch

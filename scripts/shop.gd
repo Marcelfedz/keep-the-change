@@ -79,5 +79,6 @@ func refresh_if_changed() -> void:
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo): return
 	var n: int = e.physical_keycode - KEY_1
+	if game.menu.visible: return
 	if e.physical_keycode == KEY_TAB or (visible and e.physical_keycode == KEY_ESCAPE): toggle(); get_viewport().set_input_as_handled()
 	elif visible and n >= 0 and n < 5: _buy(KEYS[n])
