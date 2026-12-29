@@ -28,7 +28,7 @@ func _test() -> void:
 func _views() -> void:
 	var i := 0
 	game.player.set_physics_process(false)
-	if args.has("paid"): game.office.add(Vector3(0, 0, -4.6), int(args.paid)); game.hill.take(Vector3(0, 0, 8), int(args.paid)); game.state.paid = int(args.paid)
+	if args.has("paid"): _pay_all(int(args.paid)); game.hill.take(Vector3(0, 0, 8), int(args.paid)); game.state.paid = int(args.paid)
 	if args.has("anger"): game.gerald.anger = float(args.anger); game.gerald.speak(Lines.pick("furious" if game.gerald.anger > 75 else "calm"), true)
 	if args.has("melt"): game.gerald.annoy(100)
 	if args.has("tool"): game.state.tool = int(args.tool); game.hands.equip(); game.state.carried = game.state.cap()
@@ -164,6 +164,10 @@ func test_heap() -> void:
 	check(h.total + carried == State.ALL, "count after 400 moves"); var v := 0.0; var bad := false
 	for q in h.h: v += q; bad = bad or q < -.0001 or is_nan(q)
 	check(absf(v * Heap.CELL * Heap.CELL / h.vol / h.total - 1) < .01, "volume matches the count"); check(not bad, "no negative heights")
+	var o: Heap = game.office; v = 0
+	for i in 300: o.add(Vector3(randf_range(-1, 1), 0, -4.6), 1000)
+	for q in o.h: v += q
+	check(o.height_at(0, -4.6) < 2.2, "300,000 pennies leave Gerald's head out, %.2f m" % o.height_at(0, -4.6)); check(absf(v * Heap.CELL * Heap.CELL / o.vol / o.total - 1) < .01, "and none vanish")
 	while h.total > 0: h.take(h.nearest(Vector3.ZERO), 40000 if h.total > 500 else 7)
 	check(h.total == 0 and h.nearest(Vector3.ZERO) == Vector3.INF, "the last coin can be taken")
 
@@ -188,3 +192,6 @@ func test_walk() -> void:
 	p.position = Vector3(5, 0, 5); p.vel = Vector3(0, 6.2, 0); p.on_floor = false; var top := 0.0
 	for i in 80: await get_tree().physics_frame; top = maxf(top, p.position.y)
 	check(top > .8 and p.position.y == 0 and p.on_floor, "jumps %.2f m and lands" % top)
+
+func _pay_all(n: int) -> void:
+	for i in 50: game.office.add(Vector3(randf_range(-1, 1), 0, -4.6), n / 50)

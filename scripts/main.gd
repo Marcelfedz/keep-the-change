@@ -23,7 +23,7 @@ var player := Player.new()
 func _ready() -> void:
 	add_child(world)
 	hill.setup(Rect2(-8.5, 5, 17, 16), 95, 1, 8.3); hill.fill_cone(State.ALL, Vector2(0, 13), 7.4); add_child(hill)
-	office.vol = .0006  # they fluff up: at one million the room is full
+	office.tallest = 1.95; office.vol = .0006  # they fluff up: at one million the room is full
 	office.setup(Rect2(-9, -9.5, 18, 6), 80, 2); add_child(office)
 	gerald.game = self; add_child(gerald); coins.gerald = gerald; coins.bonked.connect(func(_p): state.bonks += 1; gerald.bonk())
 	gerald.says.connect(hud.say); gerald.meltdown.connect(_meltdown); rang.connect(_rang)
