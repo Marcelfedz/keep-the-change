@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.6.0] - 2026-12-29
+
+### Added
+- Title screen, pause and settings for music, sounds and mouse speed.
+- The parking ticket that starts the game and the receipt that ends Window 1.
+- Saving: every ten seconds, on every purchase and on closing. The hole you dug is saved too.
+
+### Changed
+- Gerald climbs less, so the pennies bury him up to the neck.
+
 ## [0.5.0] - 2026-12-29
 
 ### Added

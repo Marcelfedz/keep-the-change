@@ -93,7 +93,7 @@ func _physics_process(dt: float) -> void:
 	elif calm > 4: anger = maxf(0, anger - dt); bell_left = minf(14, bell_left + dt)
 	closed = move_toward(closed, 1.0 if away > .5 and away < BREAK - .7 else 0.0, dt * 4.5)
 	# He climbs with the pile instead of drowning in it.
-	position.y = lerpf(position.y, maxf(HOME.y, game.office.height_at(0, HOME.z) - 1.25), 1 - exp(-dt * 3))
+	position.y = lerpf(position.y, clampf(game.office.height_at(0, HOME.z) - 1.25, HOME.y, .25), 1 - exp(-dt * 3))
 
 func _process(dt: float) -> void:
 	var k := anger / 100; var hide := clampf(away * 3, 0, 1) if away < BREAK - .5 else 0.0; var rant := 1.0 if away > BREAK - .5 else 0.0

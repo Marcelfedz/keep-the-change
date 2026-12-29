@@ -19,6 +19,7 @@ var bubble := PanelContainer.new()
 var speech := Label.new()
 var said := 9.0
 var tab := Label.new()
+var goal := Label.new()
 const INK := Color("2c2a3a")
 const PAPER := Color("fff3d6")
 
@@ -35,6 +36,7 @@ func place(c: Control, preset: int, r: Rect2) -> void:
 func _ready() -> void:
 	var plate := Panel.new(); plate.add_theme_stylebox_override("panel", box(Color(INK, .82), 22, 5, PAPER)); plate.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(plate, Control.PRESET_CENTER_TOP, Rect2(-225, 14, 450, 88))
 	place(text(fine, 64), Control.PRESET_CENTER_TOP, Rect2(-400, 18, 800, 80)); fine.pivot_offset = Vector2(400, 40)
+	place(text(goal, 22, "body"), Control.PRESET_CENTER_TOP, Rect2(-300, 106, 600, 32))
 	var a := Panel.new(); a.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); a.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(a, Control.PRESET_TOP_LEFT, Rect2(24, 18, 270, 86))
 	place(text(points, 40, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(24, 18, 270, 54)); var pl := text(Label.new(), 18, "body"); pl.text = "PETTY POINTS"; place(pl, Control.PRESET_TOP_LEFT, Rect2(24, 68, 270, 28))
 	var b := Panel.new(); b.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(b, Control.PRESET_TOP_RIGHT, Rect2(-354, 18, 330, 86))
@@ -65,6 +67,7 @@ func _process(dt: float) -> void:
 	var s: State = game.state; var g: Gerald = game.gerald
 	_speech(dt); points_shown = lerpf(points_shown, s.petty, 1 - exp(-dt * 12)); points.text = State.commas(int(round(points_shown)))
 	var ready_now: bool = game.shop.anything(); tab.visible = not game.shop.visible and (ready_now or s.petty > 0); tab.text = "[TAB] Buy something!" if ready_now else "[TAB] Upgrades"; tab.modulate.a = .8 + .2 * sin(Time.get_ticks_msec() * .008) if ready_now else .55
+	goal.text = "Window 1: %s to go" % State.commas(State.GOALS[0] - s.paid) if s.window == 0 else "Window 1 paid. The heap remembers."
 	meter.value = g.anger; mood.text = "GERALD: " + g.mood(); mult.text = "" if g.away > 0 else "x%.1f" % g.mult(); fill.bg_color = Color("6fb27a").lerp(Color("f0b03c"), minf(1, g.anger / 50)).lerp(Color("e0402f"), maxf(0, g.anger / 50 - 1))
 	shown = lerpf(shown, s.fine(), 1 - exp(-dt * 14))
 	if absf(shown - s.fine()) < 1: shown = s.fine()
