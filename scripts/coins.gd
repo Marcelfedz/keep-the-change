@@ -8,6 +8,8 @@ enum { FREE, AIR, REST, PAID, SHOW }
 var world: World
 var hill: Heap
 var office: Heap
+signal bonked(at: Vector3)
+var gerald: Gerald
 var hand: Callable  ## where "just for show" coins fly to
 var pos := PackedVector3Array()
 var vel := PackedVector3Array()
@@ -73,6 +75,9 @@ func _physics_process(dt: float) -> void:
 			v.y -= 14 * dt; var q := p + v * dt
 			if state[i] == AIR: q = _walls(i, p, q, v); v = vel[i] if q == p else v
 			if state[i] == PAID: q.x = clampf(q.x, -8.7, 8.7); q.z = clampf(q.z, -9.3, -3.5)
+			if state[i] == PAID and gerald.away <= 0:
+				var c := gerald.position + Vector3(0, 2.8, .1); var o := q - c
+				if o.length() < Gerald.HEAD and v.dot(o) < 0: v = v.bounce(o.normalized()) * .4 + Vector3(0, 1.5, 0); q = c + o.normalized() * Gerald.HEAD; bonked.emit(q)
 			var pile := office if state[i] == PAID else hill
 			var hh := pile.height_at(q.x, q.z) if pile.inside(q) else 0.0; var g := world.floor_at(p)
 			if hh > .02 and q.y < hh: pos[i] = q; landed.emit(q, v.length()); _settle(i); continue
@@ -89,7 +94,7 @@ func _physics_process(dt: float) -> void:
 ## Hall walls, and the holes in the wall that lead to Gerald.
 func _walls(i: int, p: Vector3, q: Vector3, v: Vector3) -> Vector3:
 	if q.z < -3 and p.z >= -3:
-		if World.opening(q): state[i] = PAID; paid.emit(worth[i], q); return q
+		if World.opening(q) and (gerald.closed < .5 or absf(q.x) > 1.9): state[i] = PAID; paid.emit(worth[i], q); return q
 		vel[i] = Vector3(v.x * .5, v.y * .5, -v.z * .35); landed.emit(p, v.length()); return p
 	if absf(q.x) > 8.9: vel[i] = Vector3(-v.x * .4, v.y, v.z); return p
 	if q.z > 21.8: vel[i] = Vector3(v.x, v.y, -v.z * .4); return p

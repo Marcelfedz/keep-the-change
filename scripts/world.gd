@@ -24,7 +24,7 @@ func _ready() -> void:
 	for z in [0.0, 5.0, 11.0, 17.0]:
 		for x in [-4.5, 4.5]: put("lamp", Vector3(x, 5.0, z))
 	for x in [-5.0, 0.0, 5.0]: put("lamp", Vector3(x, 5.0, -6.4))
-	put("clock", Vector3(-7.4, 4.6, -2.9)); put("desk", Vector3(0, 0, -4.6))
+	put("clock", Vector3(-7.4, 4.6, -2.9)); put("desk", Vector3(-5, 0, -6.6)); put("desk", Vector3(5, 0, -6.6))
 	for x in [-7.5, -6.6, 6.6, 7.5]: put("cabinet", Vector3(x, 0, -9.0))
 	_lights()
 	sign_at("FINES", Vector3(0, 3.9, -2.47), 150, Color("fff3d6"))

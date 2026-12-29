@@ -9,6 +9,15 @@ var hint := Label.new()
 var dot := Panel.new()
 var shown := 1_000_000.0
 var kick := 0.0
+var points := Label.new()
+var points_shown := 0.0
+var mood := Label.new()
+var mult := Label.new()
+var meter := ProgressBar.new()
+var fill: StyleBoxFlat
+var bubble := PanelContainer.new()
+var speech := Label.new()
+var said := 9.0
 const INK := Color("2c2a3a")
 const PAPER := Color("fff3d6")
 
@@ -25,13 +34,35 @@ func place(c: Control, preset: int, r: Rect2) -> void:
 func _ready() -> void:
 	var plate := Panel.new(); plate.add_theme_stylebox_override("panel", box(Color(INK, .82), 22, 5, PAPER)); plate.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(plate, Control.PRESET_CENTER_TOP, Rect2(-225, 14, 450, 88))
 	place(text(fine, 64), Control.PRESET_CENTER_TOP, Rect2(-400, 18, 800, 80)); fine.pivot_offset = Vector2(400, 40)
+	var a := Panel.new(); a.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); a.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(a, Control.PRESET_TOP_LEFT, Rect2(24, 18, 270, 86))
+	place(text(points, 40, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(24, 18, 270, 54)); var pl := text(Label.new(), 18, "body"); pl.text = "PETTY POINTS"; place(pl, Control.PRESET_TOP_LEFT, Rect2(24, 68, 270, 28))
+	var b := Panel.new(); b.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(b, Control.PRESET_TOP_RIGHT, Rect2(-354, 18, 330, 86))
+	place(text(mood, 20), Control.PRESET_TOP_RIGHT, Rect2(-340, 22, 220, 34)); place(text(mult, 34, "title", Color("ffcf4a")), Control.PRESET_TOP_RIGHT, Rect2(-124, 18, 96, 48))
+	fill = box(PAPER, 9); meter.show_percentage = false; meter.add_theme_stylebox_override("background", box(Color(0, 0, 0, .45), 9)); meter.add_theme_stylebox_override("fill", fill); place(meter, Control.PRESET_TOP_RIGHT, Rect2(-338, 66, 298, 22))
+	var sb := box(PAPER, 18, 4); sb.set_content_margin_all(16); bubble.add_theme_stylebox_override("panel", sb); bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bubble)
+	speech.add_theme_font_override("font", load("res://ui/body.woff2")); speech.add_theme_font_size_override("font_size", 28); speech.add_theme_color_override("font_color", INK); speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; speech.custom_minimum_size.x = 380; speech.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bubble.add_child(speech)
 	load_bar.show_percentage = false; load_bar.add_theme_stylebox_override("background", box(Color(INK, .75), 14, 4)); load_bar.add_theme_stylebox_override("fill", box(Color("e08a48"), 12, 4, Color(0, 0, 0, 0)))
 	place(load_bar, Control.PRESET_CENTER_BOTTOM, Rect2(-150, -64, 300, 36)); place(text(load_text, 26), Control.PRESET_CENTER_BOTTOM, Rect2(-150, -66, 300, 38))
 	place(text(hint, 26, "body"), Control.PRESET_CENTER, Rect2(-400, 44, 800, 40))
 	dot.add_theme_stylebox_override("panel", box(PAPER, 6, 2)); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(dot, Control.PRESET_CENTER, Rect2(-5, -5, 10, 10))
 
+## Words that jump out of the screen and fade.
+func pop(words: String, size: int, c: Color, at := Vector2(800, 380), stay := .9) -> void:
+	var l := text(Label.new(), size, "title", c); l.text = words; add_child(l); l.reset_size(); l.pivot_offset = l.size / 2; l.position = at - l.size / 2; l.rotation = randf_range(-.06, .06); l.scale = Vector2.ONE * .3
+	var tw := l.create_tween(); tw.tween_property(l, "scale", Vector2.ONE, .22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_interval(stay); tw.set_parallel(); tw.tween_property(l, "position:y", l.position.y - 60, .35); tw.tween_property(l, "modulate:a", 0.0, .35); tw.chain().tween_callback(l.queue_free)
+
+func say(words: String) -> void:
+	speech.text = words; said = 0; speech.visible_characters = 0; bubble.reset_size()
+
+func _speech(dt: float) -> void:
+	said += dt; speech.visible_characters = int(said * 45); var cam: Camera3D = game.player.cam; var at: Vector3 = game.gerald.global_position + Vector3(0, 3.35, 0)
+	bubble.visible = said < 1.6 + speech.text.length() * .045 and not cam.is_position_behind(at)
+	if bubble.visible: var v := get_viewport().get_visible_rect().size; bubble.position = (cam.unproject_position(at) - Vector2(bubble.size.x / 2, bubble.size.y)).clamp(Vector2(20, 175), v - bubble.size - Vector2(20, 120))
+
 func _process(dt: float) -> void:
-	var s: State = game.state
+	var s: State = game.state; var g: Gerald = game.gerald
+	_speech(dt); points_shown = lerpf(points_shown, s.petty, 1 - exp(-dt * 12)); points.text = State.commas(int(round(points_shown)))
+	meter.value = g.anger; mood.text = "GERALD: " + g.mood(); mult.text = "" if g.away > 0 else "x%.1f" % g.mult(); fill.bg_color = Color("6fb27a").lerp(Color("f0b03c"), minf(1, g.anger / 50)).lerp(Color("e0402f"), maxf(0, g.anger / 50 - 1))
 	shown = lerpf(shown, s.fine(), 1 - exp(-dt * 14))
 	if absf(shown - s.fine()) < 1: shown = s.fine()
 	fine.text = State.dollars(int(round(shown))); kick = maxf(0, kick - dt * 5); fine.scale = Vector2.ONE * (1 + kick * .12)
