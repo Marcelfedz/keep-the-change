@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.3.0] - 2026-12-29
+
+### Added
+- Gerald, a tortoise with forty years in this job, who follows you with his eyes, counts out loud and complains (over fifty lines).
+- Anger: coins, the bell and coins to the face raise it, and it multiplies the Petty Points you earn, up to x3.
+- Meltdowns: at full anger he throws his papers, hides in his shell and shuts the window. You get a bonus. The side windows stay open.
+- Gerald climbs on the pile in his office instead of drowning in it.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

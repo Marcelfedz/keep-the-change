@@ -1,7 +1,7 @@
 class_name Heap extends Node3D
 ## A pile of pennies. "total" is the exact count; the height map only says where they are.
 
-const VOL := .0002  ## cubic metres per penny
+var vol := .0002  ## cubic metres per penny
 const CELL := .25
 const SLOPE := .72  ## steepest rise per metre before it slides
 var total := 0
@@ -64,7 +64,7 @@ func fill_cone(n: int, c: Vector2, r: float) -> void:
 		for x in nx:
 			var d := (origin + Vector2(x + .5, z + .5) * CELL).distance_to(c) / r
 			var v := maxf(0, 1 - d); v = v * (1 - .18 * v) * (1 + .1 * sin(x * .9 + z * .4) * sin(z * .7)); h[z * nx + x] = v; sum += v
-	var k := n * VOL / (sum * CELL * CELL)
+	var k := n * vol / (sum * CELL * CELL)
 	for i in h.size(): h[i] *= k
 	dirty = true
 
@@ -99,16 +99,16 @@ func nearest(p: Vector3) -> Vector3:
 func take(p: Vector3, n: int) -> int:
 	n = mini(n, total); total -= n
 	if total == 0: h.fill(0); dirty = true
-	elif n > 0: _move(p, n * VOL / (CELL * CELL), -1)
+	elif n > 0: _move(p, n * vol / (CELL * CELL), -1)
 	return n
 
 func add(p: Vector3, n: int) -> void:
 	if n <= 0: return
-	total += n; _move(p, n * VOL / (CELL * CELL), 1)
+	total += n; _move(p, n * vol / (CELL * CELL), 1)
 
 ## Digs (sign -1) or drops (sign 1) a volume around p, widening until it is all placed, then lets the slope slide.
-func _move(p: Vector3, vol: float, s: int) -> void:
-	var r := maxf(.45, pow(vol * CELL * CELL, 1 / 3.0) * 1.1); var left := vol
+func _move(p: Vector3, amount: float, s: int) -> void:
+	var r := maxf(.45, pow(amount * CELL * CELL, 1 / 3.0) * 1.1); var left := amount
 	var cx := clampf((p.x - origin.x) / CELL - .5, 0, nx - 1); var cz := clampf((p.z - origin.y) / CELL - .5, 0, nz - 1)
 	for guard in 14:
 		var g := r / CELL; var cells: Array[Vector2] = []; var sum := 0.0
@@ -121,7 +121,7 @@ func _move(p: Vector3, vol: float, s: int) -> void:
 			var i := int(c.x); var d := todo * c.y / sum
 			if s < 0: d = minf(d, h[i])
 			h[i] += d * s; left -= d
-		if left < vol * .001 + 1e-6: break
+		if left < amount * .001 + 1e-6: break
 		r *= 1.5
 	_slide(cx, cz, r / CELL + 3); dirty = true
 

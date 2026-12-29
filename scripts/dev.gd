@@ -27,12 +27,14 @@ func _test() -> void:
 func _views() -> void:
 	var i := 0
 	game.player.set_physics_process(false)
-	if args.has("paid"): game.office.add(Vector3(0, 0, -5), int(args.paid)); game.hill.take(Vector3(0, 0, 8), int(args.paid)); game.state.paid = int(args.paid)
+	if args.has("paid"): game.office.add(Vector3(0, 0, -4.6), int(args.paid)); game.hill.take(Vector3(0, 0, 8), int(args.paid)); game.state.paid = int(args.paid)
+	if args.has("anger"): game.gerald.anger = float(args.anger); game.gerald.speak(Lines.pick("furious" if game.gerald.anger > 75 else "calm"), true)
+	if args.has("melt"): game.gerald.annoy(100)
 	if args.has("carry"): game.state.carried = int(args.carry)
 	for v in String(args.views).split(";"):
 		var f := v.split_floats(","); var c: Camera3D = game.player.cam
 		game.player.position = Vector3(f[0], f[1] - Player.EYE, f[2]); c.position.y = Player.EYE; game.player.look(deg_to_rad(f[3]), deg_to_rad(f[4]))
-		for k in 12: await get_tree().process_frame
+		for k in int(args.get("wait", "12")): await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://shots/%s%d.png" % [args.get("name", "view"), i]); i += 1
 	if args.has("fps"):
@@ -60,6 +62,19 @@ func go(to: Vector3) -> void:
 		p.look(atan2(-d.x, -d.z), 0); p.auto_move = Vector2(0, 1); await get_tree().physics_frame
 	p.auto_move = Vector2.ZERO; await frames(6)
 
+## Anger, meltdown, shutter, bell and coming back.
+func test_gerald() -> void:
+	var g: Gerald = game.gerald; var s: State = game.state; var before := s.petty
+	game._paid(5, Hands.TARGET); check(g.anger > 20 and s.petty - before >= 5, "a full load annoys him, %.0f" % g.anger)
+	for i in 40: g.bell_t = 0; g.ring()
+	check(g.anger < 45, "the bell alone wears off, %.0f" % g.anger)
+	for i in 5: game._paid(5, Hands.TARGET)
+	check(g.away > 0 and g.melts == 1, "melts down"); before = s.petty; await frames(80); check(g.closed > .9, "shutter closed")
+	game.coins.spawn(Vector3(0, 2, -1), Vector3(0, 1, -9), 1); game.hill.take(Vector3(0, 0, 9), 1); var paid := s.paid; await frames(50); check(s.paid == paid, "the shutter stops coins")
+	game.coins.spawn(Vector3(5, 2, -1), Vector3(0, 1, -9), 1); game.hill.take(Vector3(0, 0, 9), 1); await frames(40); check(s.paid == paid + 1, "the side window does not")
+	await frames(150); check(g.away <= 0 and g.anger < 30, "comes back calm"); await frames(60); check(g.closed == 0, "shutter open")
+	for k in Lines.SAY: check(Lines.pick(k) != Lines.pick(k), "no repeats in " + k)
+
 ## Random digging and dropping of every size, down to the last coin.
 func test_heap() -> void:
 	var h: Heap = game.hill; seed(5); var carried := 0
@@ -69,7 +84,7 @@ func test_heap() -> void:
 		else: var n := randi() % (carried + 1); carried -= n; h.add(c, n)
 	check(h.total + carried == State.ALL, "count after 400 moves"); var v := 0.0; var bad := false
 	for q in h.h: v += q; bad = bad or q < -.0001 or is_nan(q)
-	check(absf(v * Heap.CELL * Heap.CELL / Heap.VOL / h.total - 1) < .01, "volume matches the count"); check(not bad, "no negative heights")
+	check(absf(v * Heap.CELL * Heap.CELL / h.vol / h.total - 1) < .01, "volume matches the count"); check(not bad, "no negative heights")
 	while h.total > 0: h.take(h.nearest(Vector3.ZERO), 40000 if h.total > 500 else 7)
 	check(h.total == 0 and h.nearest(Vector3.ZERO) == Vector3.INF, "the last coin can be taken")
 
