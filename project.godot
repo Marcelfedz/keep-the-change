@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Keep the Change"
-config/version="0.0.0"
+config/version="0.0.1"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [rendering]
