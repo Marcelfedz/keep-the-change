@@ -76,22 +76,24 @@ func height_at(x: float, z: float) -> float:
 
 func inside(p: Vector3) -> bool: return p.x > origin.x and p.z > origin.y and p.x < origin.x + nx * CELL and p.z < origin.y + nz * CELL
 
-## First point of a ray that touches the pile, or Vector3.INF.
+## First point of a ray that touches the pile, or Vector3.INF. Near the floor it forgives half a metre, so the last coins are easy to get.
 func ray(from: Vector3, dir: Vector3, reach: float) -> Vector3:
 	var t := 0.0
 	while t < reach:
-		var p := from + dir * t
-		if p.y <= height_at(p.x, p.z) + .05 and height_at(p.x, p.z) > .004: return p
-		if p.y < 0: break
+		var p := from + dir * t; var y := height_at(p.x, p.z)
+		if y > .004 and p.y <= y + .05: return p
+		if p.y < .05:
+			var c := nearest(p, .5)
+			return c
 		t += .08
 	return Vector3.INF
 
 ## Closest cell that still has coins.
-func nearest(p: Vector3) -> Vector3:
-	var best := INF; var out := Vector3.INF
-	for z in nz:
-		for x in nx:
-			if h[z * nx + x] <= .004: continue
+func nearest(p: Vector3, within := 99.0) -> Vector3:
+	var best := within * within; var out := Vector3.INF; var cx := (p.x - origin.x) / CELL; var cz := (p.z - origin.y) / CELL; var g := within / CELL + 1
+	for z in range(maxi(0, int(cz - g)), mini(nz, int(cz + g) + 1)):
+		for x in range(maxi(0, int(cx - g)), mini(nx, int(cx + g) + 1)):
+			if h[z * nx + x] <= .0005: continue
 			var c := origin + Vector2(x + .5, z + .5) * CELL; var d := c.distance_squared_to(Vector2(p.x, p.z))
 			if d < best: best = d; out = Vector3(c.x, h[z * nx + x], c.y)
 	return out

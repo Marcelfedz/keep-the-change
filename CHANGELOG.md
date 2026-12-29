@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.4.0] - 2026-12-29
+
+### Added
+- Three tools to buy: a used sock, a bucket and a wheelbarrow.
+- Four upgrades: Quick Paws, Deep Pockets, Comfy Shoes and Pure Spite.
+- The shop, on TAB from anywhere: click a card or press 1 to 5.
+
+### Changed
+- Window 1 now takes 50,000 pennies.
+
+### Fixed
+- Holding the button while grabbing no longer throws everything away when your aim slips off the heap.
+- The last thin layers of coins can be grabbed.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
