@@ -5,6 +5,7 @@ var vol := .0002  ## cubic metres per penny
 const CELL := .25
 const SLOPE := .72  ## steepest rise per metre before it slides
 var total := 0
+var tallest := 99.0  ## piles spread sideways above this, until the room is full
 var origin: Vector2
 var nx: int
 var nz: int
@@ -113,6 +114,7 @@ func add(p: Vector3, n: int) -> void:
 func _move(p: Vector3, amount: float, s: int) -> void:
 	var r := maxf(.45, pow(amount * CELL * CELL, 1 / 3.0) * 1.1); var left := amount
 	var cx := clampf((p.x - origin.x) / CELL - .5, 0, nx - 1); var cz := clampf((p.z - origin.y) / CELL - .5, 0, nz - 1)
+	var top := maxf(tallest, total * vol / (nx * nz * CELL * CELL) * 1.2)
 	for guard in 14:
 		var g := r / CELL; var cells: Array[Vector2] = []; var sum := 0.0
 		for z in range(maxi(0, floori(cz - g)), mini(nz, ceili(cz + g) + 1)):
@@ -122,7 +124,7 @@ func _move(p: Vector3, amount: float, s: int) -> void:
 		var todo := left
 		for c in cells:
 			var i := int(c.x); var d := todo * c.y / sum
-			if s < 0: d = minf(d, h[i])
+			d = minf(d, h[i] if s < 0 else maxf(0, top - h[i]))
 			h[i] += d * s; left -= d
 		if left < amount * .001 + 1e-6: break
 		r *= 1.5

@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.6.1] - 2026-12-29
+
+### Fixed
+- The pile in Gerald's office has a front made of coins; it looked hollow from the counter.
+- The pile spreads across the room before it covers Gerald's face.
+- His speech bubble no longer hides his eyes.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

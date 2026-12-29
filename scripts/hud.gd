@@ -59,9 +59,9 @@ func say(words: String) -> void:
 	speech.text = words; said = 0; speech.visible_characters = 0; bubble.reset_size()
 
 func _speech(dt: float) -> void:
-	said += dt; speech.visible_characters = int(said * 45); var cam: Camera3D = game.player.cam; var at: Vector3 = game.gerald.global_position + Vector3(0, 3.35, 0)
+	said += dt; speech.visible_characters = int(said * 45); var cam: Camera3D = game.player.cam; var at: Vector3 = game.gerald.global_position + Vector3(.62, 2.75, 0)
 	bubble.visible = said < 1.6 + speech.text.length() * .045 and not cam.is_position_behind(at)
-	if bubble.visible: var v := get_viewport().get_visible_rect().size; bubble.position = (cam.unproject_position(at) - Vector2(bubble.size.x / 2, bubble.size.y)).clamp(Vector2(20, 175), v - bubble.size - Vector2(20, 120))
+	if bubble.visible: var v := get_viewport().get_visible_rect().size; bubble.position = (cam.unproject_position(at) - Vector2(0, bubble.size.y * .8)).clamp(Vector2(20, 175), v - bubble.size - Vector2(20, 120))
 
 func _process(dt: float) -> void:
 	var s: State = game.state; var g: Gerald = game.gerald
