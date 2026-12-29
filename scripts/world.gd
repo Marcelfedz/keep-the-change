@@ -75,6 +75,10 @@ func push_out(p: Vector3, r: float) -> Vector3:
 		else: p.z += d
 	return p
 
+## Is this point in one of the holes in the wall of Window 1?
+static func opening(p: Vector3) -> bool:
+	return p.y > 1.15 and p.y < 3.4 and (absf(p.x) < 1.8 or (absf(p.x) > 2.6 and absf(p.x) < 7.5))
+
 ## Height of the furniture under a point.
 func floor_at(p: Vector3) -> float:
 	var y := 0.0
