@@ -27,13 +27,61 @@ func _test() -> void:
 func _views() -> void:
 	var i := 0
 	game.player.set_physics_process(false)
+	if args.has("paid"): game.office.add(Vector3(0, 0, -5), int(args.paid)); game.hill.take(Vector3(0, 0, 8), int(args.paid)); game.state.paid = int(args.paid)
+	if args.has("carry"): game.state.carried = int(args.carry)
 	for v in String(args.views).split(";"):
 		var f := v.split_floats(","); var c: Camera3D = game.player.cam
 		game.player.position = Vector3(f[0], f[1] - Player.EYE, f[2]); c.position.y = Player.EYE; game.player.look(deg_to_rad(f[3]), deg_to_rad(f[4]))
 		for k in 12: await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://shots/%s%d.png" % [args.get("name", "view"), i]); i += 1
+	if args.has("fps"):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var a := Time.get_ticks_usec()
+		for k in 150: await get_tree().process_frame
+		print("[fps] last view: %.1f" % (150e6 / (Time.get_ticks_usec() - a)))
 	print("[views] ", i, " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)); get_tree().quit()
+
+func count() -> int: return game.hill.total + game.state.carried + game.coins.loose() + game.state.paid
+
+## Carries coins like a person would, checking that no penny is lost or invented.
+func test_pay() -> void:
+	var p: Player = game.player; var trips := int(args.get("trips", "4"))
+	for t in trips:
+		await go(Vector3(0, 0, 7)); p.look_to(game.hill.nearest(p.position)); game.hands.auto = true; await frames(80); game.hands.auto = false
+		check(game.state.carried == game.state.cap(), "trip %d: full load, %d" % [t, game.state.carried]); check(count() == State.ALL, "count while carrying")
+		await go(Vector3(0, 0, -.6)); p.look_to(Hands.TARGET); game.hands.auto = true; await frames(110); game.hands.auto = false
+	await frames(120); check(game.state.paid == trips * game.state.cap(), "paid %d" % game.state.paid); check(count() == State.ALL, "count at the end"); check(game.office.total + game.coins.in_office_air() == game.state.paid, "Gerald has them")
+
+func go(to: Vector3) -> void:
+	var p: Player = game.player
+	for i in 600:
+		var d := to - p.position; d.y = 0
+		if d.length() < .25: break
+		p.look(atan2(-d.x, -d.z), 0); p.auto_move = Vector2(0, 1); await get_tree().physics_frame
+	p.auto_move = Vector2.ZERO; await frames(6)
+
+## Random digging and dropping of every size, down to the last coin.
+func test_heap() -> void:
+	var h: Heap = game.hill; seed(5); var carried := 0
+	for i in 400:
+		var c := Vector3(randf_range(-6, 6), 0, randf_range(7, 19))
+		if i % 3: carried += h.take(c, int(pow(10, randf() * 4)))
+		else: var n := randi() % (carried + 1); carried -= n; h.add(c, n)
+	check(h.total + carried == State.ALL, "count after 400 moves"); var v := 0.0; var bad := false
+	for q in h.h: v += q; bad = bad or q < -.0001 or is_nan(q)
+	check(absf(v * Heap.CELL * Heap.CELL / Heap.VOL / h.total - 1) < .01, "volume matches the count"); check(not bad, "no negative heights")
+	while h.total > 0: h.take(h.nearest(Vector3.ZERO), 40000 if h.total > 500 else 7)
+	check(h.total == 0 and h.nearest(Vector3.ZERO) == Vector3.INF, "the last coin can be taken")
+
+## Throws at everything, from everywhere.
+func test_throw() -> void:
+	seed(3); var n := 0
+	for i in 500:
+		var c: int = game.hill.take(Vector3(0, 0, 13), 3); n += c
+		game.coins.spawn(Vector3(randf_range(-8, 8), 1.4, randf_range(-1, 20)), Vector3(randf_range(-10, 10), randf_range(-3, 8), randf_range(-12, 12)), c); await get_tree().physics_frame
+	await frames(400); check(count() == State.ALL, "count after 500 wild throws"); var out := 0
+	for i in Coins.MAX: out += int(game.coins.state[i] == Coins.REST and (absf(game.coins.pos[i].x) > 9 or game.coins.pos[i].z < -3.1 or game.coins.pos[i].z > 22))
+	check(out == 0, "none outside the hall"); check(game.state.paid > 0, "some went in anyway, %d" % game.state.paid)
 
 ## Walks into every wall and into the furniture, and jumps.
 func test_walk() -> void:

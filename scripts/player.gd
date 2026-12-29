@@ -4,6 +4,7 @@ class_name Player extends Node3D
 const EYE := 1.55
 const R := .35
 var world: World
+var hill: Heap
 var speed := 5.0
 var vel := Vector3.ZERO
 var yaw := 0.0
@@ -29,7 +30,7 @@ func look_to(p: Vector3) -> void:
 
 func dir() -> Vector3: return -cam.global_transform.basis.z
 
-func ground(p: Vector3) -> float: return world.floor_at(p)
+func ground(p: Vector3) -> float: return maxf(world.floor_at(p), hill.height_at(p.x, p.z) - .12)
 
 func _physics_process(dt: float) -> void:
 	var i := auto_move
