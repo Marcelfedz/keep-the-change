@@ -1,45 +1,67 @@
 class_name Coins extends Node3D
-## Coins in the air and on the floor. Each one can stand for several pennies ("worth").
+## Coins in the air and on the floor. Each one can stand for several pennies ("worth"); worth 0 is only for show.
 
 signal paid(worth: int, at: Vector3)
 signal landed(at: Vector3, speed: float)
-const MAX := 420
-enum { FREE, AIR, REST, PAID, SHOW }
+signal caught  ## a grabbed coin reached your paws
+signal loaded(worth: int, at: Vector3)  ## fell into the truck
+const MAX := 900
+enum { FREE, AIR, REST, PAID, SHOW, ROLL, SPIN }
 var world: World
 var hill: Heap
 var office: Heap
 signal bonked(at: Vector3)
 var gerald: Gerald
+var truck: Node3D
 var hand: Callable  ## where "just for show" coins fly to
 var pos := PackedVector3Array()
-var vel := PackedVector3Array()
+var vel := PackedVector3Array()   ## for SHOW: the top of the arc
+var org := PackedVector3Array()   ## for SHOW: where it started
 var state := PackedByteArray()
 var worth := PackedInt32Array()
 var age := PackedFloat32Array()
+var hits := PackedByteArray()
+var dur := PackedFloat32Array()
+var free: PackedInt32Array = []
 var mm := MultiMesh.new()
 
 func _ready() -> void:
-	pos.resize(MAX); vel.resize(MAX); state.resize(MAX); worth.resize(MAX); age.resize(MAX)
+	pos.resize(MAX); vel.resize(MAX); org.resize(MAX); state.resize(MAX); worth.resize(MAX); age.resize(MAX); hits.resize(MAX); dur.resize(MAX)
 	mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Heap.coin_mesh(12); mm.instance_count = MAX
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/coin.gdshader")
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 20, 50)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
-	for i in MAX: mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	for i in MAX: _hide(i); free.append(MAX - 1 - i)
+
+func _hide(i: int) -> void: mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 
 func spawn(p: Vector3, v: Vector3, n: int, st := AIR) -> void:
-	var k := state.find(FREE)
-	if k < 0:  # full: sweep the oldest coin back to where it came from
-		if st == SHOW: return
+	var k := -1
+	if free.is_empty():  # full: sweep the oldest coin back to where it came from
+		if n == 0: return
 		k = 0
 		for i in MAX:
 			if age[i] > age[k]: k = i
 		_settle(k)
-	pos[k] = p; vel[k] = v; worth[k] = n; state[k] = st; age[k] = 0
+	k = free[-1]; free.resize(free.size() - 1)
+	pos[k] = p; vel[k] = v; worth[k] = n; state[k] = st; age[k] = 0; hits[k] = 0; dur[k] = randf_range(.2, .42)
+	if st == SHOW: org[k] = p; vel[k] = p + v
+
+## Several coins sharing n pennies.
+func burst(p: Vector3, v: Vector3, n: int, k: int, spread := .5) -> void:
+	k = clampi(k, 1, maxi(1, n))
+	for i in k:
+		var part := int(n / float(k)) + (1 if i < n % k else 0); var j := Vector3(randf() - .5, randf() - .5, randf() - .5)
+		spawn(p + j * .12, v + j * 2 * spread, part)
+
+func _done(i: int) -> void: state[i] = FREE; worth[i] = 0; free.append(i); _hide(i)
+
+func clear() -> void:
+	for i in MAX: if state[i] != FREE: _done(i)
 
 ## Unpaid pennies that are neither in a heap nor in your paws.
 func loose() -> int:
 	var n := 0
-	for i in MAX:
-		if state[i] == AIR or state[i] == REST: n += worth[i]
+	for i in MAX: if state[i] != FREE and state[i] != PAID and state[i] != SHOW: n += worth[i]
 	return n
 
 func in_office_air() -> int:
@@ -49,52 +71,91 @@ func in_office_air() -> int:
 
 func _settle(i: int) -> void:
 	if state[i] == PAID: office.add(pos[i], worth[i])
-	elif state[i] == AIR or state[i] == REST: hill.add(pos[i] if hill.inside(pos[i]) else Vector3(0, 0, 13), worth[i])
-	state[i] = FREE
+	elif worth[i] > 0 and state[i] != SHOW: hill.add(pos[i] if hill.inside(pos[i]) else Vector3(0, 0, 13), worth[i])
+	_done(i)
 
-## Picks up resting coins near p, up to "room" pennies.
+## Picks up coins on the floor near p, up to "room" pennies.
 func gather(p: Vector3, r: float, room: int) -> int:
 	var got := 0
 	for i in MAX:
-		if state[i] == REST and worth[i] <= room - got and Vector2(pos[i].x - p.x, pos[i].z - p.z).length() < r and absf(pos[i].y - p.y) < 1.5:
-			got += worth[i]; state[i] = SHOW; worth[i] = 0; age[i] = 0
+		var s := state[i]
+		if (s == REST or s == ROLL or s == SPIN) and worth[i] > 0 and worth[i] <= room - got and Vector2(pos[i].x - p.x, pos[i].z - p.z).length() < r and absf(pos[i].y - p.y) < 1.5:
+			got += worth[i]; state[i] = SHOW; worth[i] = 0; age[i] = 0; org[i] = pos[i]; vel[i] = pos[i] + Vector3(0, .8, 0); dur[i] = randf_range(.18, .3)
 	return got
 
 func _physics_process(dt: float) -> void:
 	for i in MAX:
-		if state[i] == FREE:
-			if age[i] >= 0: age[i] = -1; mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
-			continue
+		var s := state[i]
+		if s == FREE: continue
 		age[i] += dt
-		if state[i] == REST: continue
-		var p := pos[i]; var v := vel[i]
-		if state[i] == SHOW:
-			var to: Vector3 = hand.call(); var t := minf(1, age[i] / .2); p = p.lerp(to, t * t)
-			if t >= 1: state[i] = FREE; continue
-		else:
-			v.y -= 14 * dt; var q := p + v * dt
-			if state[i] == AIR: q = _walls(i, p, q, v); v = vel[i] if q == p else v
-			if state[i] == PAID: q.x = clampf(q.x, -8.7, 8.7); q.z = clampf(q.z, -9.3, -3.5)
-			if state[i] == PAID and gerald.away <= 0:
-				var c := gerald.position + Vector3(0, 2.8, .1); var o := q - c
-				if o.length() < Gerald.HEAD and v.dot(o) < 0: v = v.bounce(o.normalized()) * .4 + Vector3(0, 1.5, 0); q = c + o.normalized() * Gerald.HEAD; bonked.emit(q)
-			var pile := office if state[i] == PAID else hill
-			var hh := pile.height_at(q.x, q.z) if pile.inside(q) else 0.0; var g := world.floor_at(p)
-			if hh > .02 and q.y < hh: pos[i] = q; landed.emit(q, v.length()); _settle(i); continue
-			if q.y < g + .012:
-				landed.emit(q, absf(v.y)); q.y = g + .012; v = Vector3(v.x * .55, -v.y * .32, v.z * .55)
-				if absf(v.y) < .7:
-					if state[i] == PAID: pos[i] = q; _settle(i); continue
-					state[i] = REST; v = Vector3.ZERO
-			p = q; vel[i] = v
-		pos[i] = p
-		var b := Basis(Vector3.UP, i * 1.7) if state[i] == REST else Basis(Vector3(sin(i), .3, cos(i)).normalized(), age[i] * (9 + i % 5) + i)
-		mm.set_instance_transform(i, Transform3D(b, p))
+		if s == REST:
+			if worth[i] == 0 and age[i] > 2.5: _done(i)
+		elif s == SHOW: _show(i)
+		elif s == ROLL: _roll(i, dt)
+		elif s == SPIN: _spin(i)
+		else: _fly(i, dt)
+
+## A grabbed coin arcs into your paws.
+func _show(i: int) -> void:
+	var t := age[i] / dur[i]
+	if t >= 1: _done(i); caught.emit(); return
+	t *= t * (1.6 - .6 * t); var to: Vector3 = hand.call(); var p := org[i].lerp(vel[i], t).lerp(vel[i].lerp(to, t), t); pos[i] = p
+	mm.set_instance_transform(i, Transform3D(_tumble(i).scaled(Vector3.ONE * (1 - t * .35)), p))
+
+func _tumble(i: int) -> Basis: return Basis(Vector3(sin(i), .3, cos(i)).normalized(), age[i] * (9 + i % 5) + i)
+
+func _fly(i: int, dt: float) -> void:
+	var p := pos[i]; var v := vel[i]; v.y -= 14 * dt; var q := p + v * dt; var paid_in := state[i] == PAID
+	if not paid_in:
+		if truck and worth[i] > 0 and truck.catches(p, q): loaded.emit(worth[i], q); _done(i); return
+		q = _walls(i, p, q, v)
+		if q == p: v = vel[i]
+		paid_in = state[i] == PAID
+	if paid_in:
+		q.x = clampf(q.x, -8.7, 8.7); q.z = clampf(q.z, -9.3, -3.5)
+		if gerald.away <= 0:
+			var c := gerald.position + Vector3(0, 2.8, .1); var o := q - c
+			if o.length() < Gerald.HEAD and v.dot(o) < 0: v = v.bounce(o.normalized()) * .4 + Vector3(0, 1.5, 0); q = c + o.normalized() * Gerald.HEAD; bonked.emit(q)
+	var pile := office if paid_in else hill; var hh := pile.height_at(q.x, q.z) if pile.inside(q) else 0.0; var g := world.floor_at(p)
+	if hh > .02 and q.y < hh:  # bounce off the pile and slide down it before becoming part of it
+		var n := pile.normal_at(q.x, q.z); var into := v.dot(n); hits[i] += 1
+		if into < 0:
+			if hits[i] == 1: landed.emit(q, -into)
+			v = (v - n * into) * .8 - n * into * .3
+		q.y = hh + .012
+		if hits[i] > (3 if paid_in else 9) or v.length() < .75: pos[i] = q; _settle(i); return
+	elif q.y < g + .012:
+		landed.emit(q, absf(v.y)); q.y = g + .012; v = Vector3(v.x * .7, -v.y * .38, v.z * .7); var flat := Vector2(v.x, v.z).length()
+		if v.y < .9:
+			if paid_in: pos[i] = q; _settle(i); return
+			v.y = 0; age[i] = 0
+			if flat > .9 and i % 3: state[i] = ROLL
+			else: state[i] = SPIN; dur[i] = randf_range(.35, .9); v = Vector3.ZERO
+	pos[i] = q; vel[i] = v; mm.set_instance_transform(i, Transform3D(_tumble(i), q))
+
+## On its edge, curving a little, until it runs out of speed.
+func _roll(i: int, dt: float) -> void:
+	var v := vel[i]; var sp := v.length(); var d := v / maxf(sp, .001)
+	v = (d * maxf(0, sp - 1.7 * dt)).rotated(Vector3.UP, (.9 if i % 2 else -.9) * dt / maxf(.35, sp * .4)); var q := pos[i] + v * dt; var g := world.floor_at(q + Vector3(0, .02, 0))
+	if absf(q.x) > 8.9: v.x = -v.x * .5; q.x = signf(q.x) * 8.9
+	if q.z < -2.9 or q.z > 21.8: v.z = -v.z * .5; q.z = clampf(q.z, -2.9, 21.8)
+	if world.blocked(q): v = -v * .5; q = pos[i]
+	if hill.inside(q) and hill.height_at(q.x, q.z) > .02: pos[i] = q; _settle(i); return
+	q.y = lerpf(q.y, g + .078, .4); pos[i] = q; vel[i] = v
+	if sp < .45: state[i] = SPIN; age[i] = 0; dur[i] = randf_range(.5, 1.1); return
+	var side := d.cross(Vector3.UP); mm.set_instance_transform(i, Transform3D(Basis(side, -age[i] * sp / .078) * Basis(d.cross(side), side, d), q))
+
+## Falls over like a real coin: the flatter it gets, the faster it rattles.
+func _spin(i: int) -> void:
+	var t := age[i] / dur[i]; var g := world.floor_at(pos[i] + Vector3(0, .02, 0))
+	if t >= 1: state[i] = REST; age[i] = 0; pos[i].y = g + .012; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 1.7), pos[i])); return
+	var lean := 1.15 * (1 - t) * (1 - t); var a := i + 26 * t * t + 8 * t; pos[i].y = g + .012 + sin(lean) * .07
+	mm.set_instance_transform(i, Transform3D(Basis(Vector3(cos(a), 0, sin(a)), lean), pos[i]))
 
 ## Hall walls, and the holes in the wall that lead to Gerald.
 func _walls(i: int, p: Vector3, q: Vector3, v: Vector3) -> Vector3:
 	if q.z < -3 and p.z >= -3:
-		if World.opening(q) and (gerald.closed < .5 or absf(q.x) > 1.9): state[i] = PAID; paid.emit(worth[i], q); return q
+		if World.opening(q) and (gerald.closed < .5 or absf(q.x) > 1.9): state[i] = PAID; hits[i] = 0; paid.emit(worth[i], q); return q
 		vel[i] = Vector3(v.x * .5, v.y * .5, -v.z * .35); landed.emit(p, v.length()); return p
 	if absf(q.x) > 8.9: vel[i] = Vector3(-v.x * .4, v.y, v.z); return p
 	if q.z > 21.8: vel[i] = Vector3(v.x, v.y, -v.z * .4); return p

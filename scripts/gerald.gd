@@ -16,6 +16,7 @@ var away := 0.0       ## seconds of break left
 var since := 0.0      ## points earned since the last break
 var counted := 0
 var bell_left := 14.0 ## anger the bell can still add before he gets used to it
+var count_t := 0.0    ## he cannot count faster than this
 var quiet := 0.0      ## seconds until he may speak again
 var melts := 0
 var flinch := 0.0
@@ -65,9 +66,10 @@ func annoy(a: float) -> void:
 
 ## Coins paid through the window.
 func coins(n: int, at: Vector3) -> void:
-	counted += 1; bell_left = minf(14, bell_left + 1)
+	bell_left = minf(14, bell_left + 1)
 	if absf(at.x) > 2 and randf() < .2: speak(Lines.pick("side"))
-	elif counted <= Lines.NUMBERS.size() and away <= 0: speak(Lines.NUMBERS[counted - 1], true)
+	elif counted < Lines.NUMBERS.size() and away <= 0:
+		if count_t <= 0: counted += 1; count_t = .4; speak(Lines.NUMBERS[counted - 1], true)
 	elif randf() < .12: speak(Lines.pick(["calm", "bothered", "cross", "furious"][level()]))
 	annoy(22.0 * n / game.state.cap() + .1)
 
@@ -86,7 +88,7 @@ func _melt() -> void:
 	speak(Lines.pick("meltdown"), true); var b := int(since * .25) + 10; since = 0; meltdown.emit(b)
 
 func _physics_process(dt: float) -> void:
-	t += dt; calm += dt; quiet -= dt; flinch = maxf(0, flinch - dt * 4); bell_t = maxf(0, bell_t - dt * 4)
+	t += dt; count_t -= dt; calm += dt; quiet -= dt; flinch = maxf(0, flinch - dt * 4); bell_t = maxf(0, bell_t - dt * 4)
 	if away > 0:
 		away -= dt; anger = maxf(0, anger - dt * 100 / BREAK)
 		if away <= 0: anger = 0; calm = 0; bell_left = 14; speak(Lines.pick("back"), true); reopened.emit()

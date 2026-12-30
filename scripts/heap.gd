@@ -76,6 +76,9 @@ func height_at(x: float, z: float) -> float:
 	var i := clampi(floori(u), 0, nx - 2); var j := clampi(floori(v), 0, nz - 2); var a := clampf(u - i, 0, 1); var b := clampf(v - j, 0, 1); var q := j * nx + i
 	return lerpf(lerpf(h[q], h[q + 1], a), lerpf(h[q + nx], h[q + nx + 1], a), b)
 
+func normal_at(x: float, z: float) -> Vector3:
+	return Vector3(height_at(x - .15, z) - height_at(x + .15, z), .3, height_at(x, z - .15) - height_at(x, z + .15)).normalized()
+
 func inside(p: Vector3) -> bool: return p.x > origin.x and p.z > origin.y and p.x < origin.x + nx * CELL and p.z < origin.y + nz * CELL
 
 ## First point of a ray that touches the pile, or Vector3.INF. Near the floor it forgives half a metre, so the last coins are easy to get.

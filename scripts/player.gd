@@ -16,6 +16,7 @@ var cam := Camera3D.new()
 var sensitivity := .0024
 var auto_move := Vector2.ZERO
 var frozen := false
+var nose := 0.0  ## how far the cart you push sticks out
 
 func _ready() -> void:
 	cam.fov = 75; cam.near = .03; cam.far = 80; cam.position.y = EYE; add_child(cam)
@@ -45,6 +46,8 @@ func _physics_process(dt: float) -> void:
 	vel.x = lerpf(vel.x, want.x, k); vel.z = lerpf(vel.z, want.z, k); vel.y -= 18.0 * dt
 	if on_floor and not frozen and Input.is_physical_key_pressed(KEY_SPACE): vel.y = 6.2; on_floor = false
 	var p := world.push_out(position + Vector3(vel.x, 0, vel.z) * dt, R); p.y += vel.y * dt
+	if nose > 0:
+		var tip := p + Basis(Vector3.UP, yaw) * Vector3(0, 0, -nose); var out := world.push_out(tip, .45) - tip; p.x += out.x; p.z += out.z
 	var g := ground(p)
 	if p.y <= g or (on_floor and vel.y <= 0 and p.y < g + .3): p.y = lerpf(p.y, g, .5) if g > p.y + .02 and g < p.y + .5 else g; vel.y = 0; on_floor = true
 	else: on_floor = false
