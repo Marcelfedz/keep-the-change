@@ -60,6 +60,14 @@ func face(k: int) -> void:
 		for s in sides[w]: s.position.y = 3.42; s.visible = true
 	side = 1.0
 
+## Something large came through wall k.
+var yard: MeshInstance3D
+func hole(k: int) -> void:
+	for w in 4: plugs[w].visible = w != k
+	if not yard: yard = put("yard", Vector3.ZERO, 0, walls[0])
+	yard.visible = k >= 0
+	if k >= 0 and yard.get_parent() != walls[k]: yard.reparent(walls[k], false)
+
 func _process(dt: float) -> void:
 	side = move_toward(side, 1.0 if shut else 0.0, dt * 1.6)
 	for s in sides[facing]: s.position.y = lerpf(5.75, 3.42, side); s.visible = side > .02

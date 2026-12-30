@@ -46,6 +46,8 @@ Todo se compra en **The Spite Catalogue** (TAB): un escaparate 3D a la izquierda
 | Camión | volquete (se llena y con E se envía: retrocede y vuelca por la ventana lateral), caja mayor, descuento por volumen, el sobrino (lo envía solo), imán gigante (lo llena solo), nitro |
 | Tú | patas rápidas, bolsillos, zapatos, rencor puro, timbre más fuerte, malos modales |
 
+**El camión entra rompiendo la pared** (temblor, cámara, cámara lenta, escombros) y el agujero se queda. Cada nivel de sus mejoras es una pieza nueva: pisos en la caja, ejes, escapes con fuego, alerón, bombonas, reactores, cromados de oro, cartel luminoso y el sobrino asomado al techo. El catálogo enseña tu camión con la pieza siguiente puesta.
+
 **Penique de la suerte:** cada minuto, más o menos, sale una moneda dorada del montón. Da 15 segundos de puntos triples o un buen pellizco de golpe.
 
 ## Las cuatro ventanillas

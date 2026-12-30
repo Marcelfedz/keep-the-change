@@ -13,6 +13,8 @@ var tiles := {}      ## item, or "tool0".."tool5" -> its parts
 var chosen := "tool"
 var stand := Node3D.new()
 var shown := MeshInstance3D.new()
+var whole := Node3D.new()   ## your truck, with the next part on
+var news: Array = []
 var shine: CPUParticles3D
 var spin := 0.0
 var pop := 0.0
@@ -46,7 +48,7 @@ func _showroom() -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Heap.coin_mesh(12); mm.instance_count = 260; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/coin.gdshader")
 	for i in 260:
 		var r := .86 * sqrt((i + .5) / 260); mm.set_instance_transform(i, Transform3D(Basis(Vector3(sin(i * 2.1), 0, cos(i * 2.1)), .25) * Basis(Vector3.UP, i), Vector3(cos(i * 2.4) * r, -r * r * .22 + (i % 4) * .012, sin(i * 2.4) * r)))
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; stand.add_child(mi); stand.add_child(shown)
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; stand.add_child(mi); stand.add_child(shown); stand.add_child(whole)
 	shine = CPUParticles3D.new(); shine.mesh = Heap.coin_mesh(10); shine.material_override = mat; shine.emitting = false; shine.one_shot = true; shine.explosiveness = .95; shine.amount = 46; shine.lifetime = 1.3; shine.direction = Vector3.UP; shine.spread = 42; shine.initial_velocity_min = 2.6; shine.initial_velocity_max = 4.6; shine.gravity = Vector3(0, -8, 0); shine.particle_flag_rotate_y = true; shine.angular_velocity_max = 500; stand.add_child(shine)
 	big["name"] = _label(book, "", 42, Hud.PAPER, Rect2(28, 462, 480, 56)); big["joke"] = _label(book, "", 23, Color("c9b8ee"), Rect2(38, 516, 460, 34), "body"); big["does"] = _label(book, "", 25, Hud.PAPER, Rect2(38, 560, 460, 36), "body"); big["stat"] = _label(book, "", 30, GOLD, Rect2(38, 594, 460, 46))
 	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.position = Vector2(88, 668); b.size = Vector2(360, 92); b.pivot_offset = b.size / 2; book.add_child(b); b.pressed.connect(func(): _buy(chosen)); big["buy"] = b; big["price"] = _label(b, "", 38, Hud.INK, Rect2(0, 0, 360, 86))
@@ -118,10 +120,22 @@ func _stand() -> void:
 	var i := _info(chosen); var it := _item(chosen); var tool := chosen.begins_with("tool"); var owned := tool and int(chosen.right(1)) <= s.tool; var far := tool and not owned and it != "tool"; var gone := not owned and not far and s.price(it) < 0; var locked: bool = far or (not owned and not s.open(it))
 	if shown.get_meta("part", "") != i.mesh: shown.set_meta("part", i.mesh); _fit(shown, i.mesh, 1.35); shown.basis = Basis.from_scale(shown.scale)
 	shown.material_override = _dark() if locked else null
+	_truck(chosen if not tool and i.group == "truck" and chosen != "magnet" and not locked else "", gone)
 	big.name.text = "???" if locked and tool else i.name; big.joke.text = "Something bigger. Something worse." if locked and tool else i.joke; big.does.text = "Carry more pennies" if tool else i.does; big.stat.text = "" if locked and tool else "Carries %s" % State.commas(int(i.cap * s.perk("pockets"))) if tool else s.stat(chosen)
 	var ok := not owned and not far and s.can(it); big.price.text = "YOURS" if owned else "SOLD OUT" if gone else ("PAY WINDOW %d FIRST" % s.gate(it) if s.window < s.gate(it) else "ONE AT A TIME" if far else "BUY THE TRUCK FIRST") if locked else "BUY  %s" % State.commas(s.price(it)) if ok else "%s MORE" % State.commas(ceili(s.price(it) - s.petty))
 	big.price.add_theme_font_size_override("font_size", 38 if big.price.text.length() < 13 else 25); big.price.add_theme_color_override("font_color", Hud.INK if ok else Color("c9b8ee")); 
 	for st in ["normal", "hover", "pressed"]: big.buy.add_theme_stylebox_override(st, Hud.box((GOLD if st != "hover" else Color("ffe08a")) if ok else Color("40365e"), 24, 6 if ok else 0, Hud.PAPER))
+
+## Truck things are shown on the truck itself.
+func _truck(k: String, gone: bool) -> void:
+	var on := k != ""; whole.visible = on; shown.visible = not on; var key := k + str(game.state.levels.values()); if not on or whole.get_meta("key", "") == key: return
+	whole.set_meta("key", key); for c in whole.get_children(): whole.remove_child(c); c.queue_free()
+	var lv: Dictionary = game.state.levels.duplicate(); var parts: Dictionary = game.world.parts; var had := Truck.dress(parts, whole, whole, lv).keys(); for c in whole.get_children(): whole.remove_child(c); c.queue_free()
+	if not gone: lv[k] += 1
+	var bed := Node3D.new(); whole.add_child(bed); bed.position = Vector3(0, .72, -1.3); news.clear()
+	for q in [["dumper_body", whole, Vector3.ZERO], ["dumper_bed", bed, Vector3.ZERO], ["dumper_tyre", whole, Vector3(.84, .42, 1.95)], ["dumper_tyre", whole, Vector3(-.84, .42, 1.95)], ["dumper_tyre", whole, Vector3(.84, .42, -.75)], ["dumper_tyre", whole, Vector3(-.84, .42, -.75)]]:
+		var m := MeshInstance3D.new(); m.mesh = parts[q[0]]; m.position = q[2]; q[1].add_child(m); if lv.bulk > 5 and q[0] != "dumper_tyre": m.material_overlay = Truck.gold()
+	var got := Truck.dress(parts, whole, bed, lv); for q in got: if not had.has(q): news.append(got[q])
 
 var _black: StandardMaterial3D
 func _dark() -> StandardMaterial3D:
@@ -146,6 +160,7 @@ func _process(dt: float) -> void:
 	if not visible: return
 	spin += dt * .9; pop = maxf(0, pop - dt * 4); var part: String = shown.get_meta("part", ""); var k := 1 + sin(pop * PI) * .16
 	if shown.mesh: var s := shown.scale.x; shown.basis = _pose(part, spin) * Basis.from_scale(Vector3.ONE * s); shown.position = -(shown.basis.orthonormalized() * (shown.get_meta("mid") as Vector3)); shown.position.y = (.52 if part == "paw_r" else -float(shown.get_meta("foot")) + .05) + sin(spin * 1.7) * .02; stand.scale = Vector3.ONE * k
+	if whole.visible: whole.basis = Basis(Vector3.UP, spin) * Basis.from_scale(Vector3.ONE * .3); whole.position = whole.basis * Vector3(0, 0, -.2) + Vector3(0, .04, 0); for n in news: n.scale = Vector3.ONE * (1 + .05 * sin(spin * 7))
 	if absf(game.state.petty - _seen) >= 1: _seen = game.state.petty; refresh()
 
 func _input(e: InputEvent) -> void:

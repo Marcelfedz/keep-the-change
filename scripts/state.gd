@@ -3,9 +3,10 @@ class_name State extends RefCounted
 
 const ALL := 1_000_000
 const GOALS := [50_000, 200_000, 500_000, 1_000_000]  ## pennies paid when each window is done
-const KEEP := ["paid", "carried", "petty", "tool", "levels", "window", "facing", "in_truck", "seconds", "melts", "bonks", "rings"]
+const KEEP := ["paid", "carried", "petty", "tool", "levels", "window", "facing", "hole", "in_truck", "seconds", "melts", "bonks", "rings"]
 var window := 0       ## windows finished
 var facing := 0       ## window you are being served at
+var hole := -1        ## wall the truck came through
 var seconds := 0.0
 var melts := 0
 var bonks := 0

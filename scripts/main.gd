@@ -94,9 +94,20 @@ func _tipped(n: int) -> void: shake = .7; hud.pop("DELIVERED %s" % State.commas(
 
 func buy(what: String) -> bool:
 	if not state.buy(what): return false
+	if what == "truck": truck.crash(); _watch()
 	refit(); bought.emit(what)
-	if Lines.SAY.has(what) and state.levels[what] == 1: gerald.speak(Lines.pick(what), true)
+	if what != "truck" and Lines.SAY.has(what) and state.levels[what] == 1: gerald.speak(Lines.pick(what), true)
 	saver.save(); return true
+
+## Everybody stops to look at the wall.
+func _watch() -> void:
+	truck.crashed.connect(func(_at): hud.pop("THE WALL WAS OPTIONAL", 76, Color("ffcf4a"), Vector2(800, 690), 1.6); gerald.speak(Lines.pick("truck"), true), CONNECT_ONE_SHOT)
+	if dev.active and not dev.args.has("watch"): return
+	if shop.visible: shop.toggle()
+	player.frozen = true; var from := Quaternion.from_euler(Vector3(player.pitch, player.yaw, 0)); var d := Truck.HOLE - player.cam.global_position; var to := Quaternion.from_euler(Vector3(atan2(d.y, Vector2(d.x, d.z).length()), atan2(-d.x, -d.z), 0))
+	var zoom := clampf(rad_to_deg(2 * atan(4.2 / d.length())), 34, 75)
+	var tw := create_tween(); tw.tween_method(func(k: float): var e := from.slerp(to, k).get_euler(); player.look(e.y, e.x); player.cam.fov = lerpf(75, zoom, k), 0.0, 1.0, .7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); tw.tween_interval(.42)
+	tw.tween_callback(func(): Engine.time_scale = .35); tw.tween_interval(.32); tw.tween_callback(func(): Engine.time_scale = 1); tw.tween_property(player.cam, "fov", 75.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT); tw.tween_callback(func(): player.frozen = false)
 
 ## Ringing pays a little, and more while he is hiding.
 func _rang() -> void:
