@@ -26,6 +26,8 @@ func _ready() -> void:
 	for i in 14: var p := AudioStreamPlayer3D.new(); p.bus = "Effects"; p.unit_size = 6; p.max_distance = 45; add_child(p); spots.append(p)
 	var m: AudioStreamOggVorbis = load("res://audio/music.ogg"); m.loop = true; music.stream = m; music.bus = "Music"; music.volume_db = -13; add_child(music); music.play()
 	game.grabbed.connect(func(_n): if game.hands.sucks(): play("suck", -7, randf_range(.95, 1.05), .16) else: play("grab", -5))
+	game.hands.clinked.connect(func(l: float): play("clink", -15, .85 + .75 * l, .035))
+	game.hands.filled.connect(func(): play("full", -5))
 	game.thrown.connect(func(_n): if game.hands.sucks(): play("blow", -7, 1.0, .14) else: play("throw", -11, 1.0, .06))
 	game.lucky.popped.connect(func(at: Vector3): spot("lucky", at, -8, 1.3))
 	game.lucky.taken.connect(func(w: String): play("lucky", 0); if w == "frenzy": game.gerald.speak(Lines.pick("frenzy"), true))

@@ -81,6 +81,17 @@ for i in range(3): tube(m, (.42 * math.cos(i * 2.09), .42 * math.sin(i * 2.09), 
 for i in range(8): m.box((.12, .02, .1), W, at(.665 * math.cos(i * .785), .665 * math.sin(i * .785), .13, rz=i * .785 + math.pi / 2), bev=0)
 m.build("magnet", ao=.3, dist=.3)
 m = Mesh(11); m.box((.5, .4, .24), GOLD, at(0, 0, 0), bev=.05); [m.cyl(.09, .09, .06, INK, at(x, y, .13, rx=math.pi / 2), n=12) for x in (-.16, .16) for y in (-.2, .2)]; m.build("trolley", ao=.2, dist=.2)
+m = Mesh(17)  # shovel: origin where the front hand holds it, blade towards +Y
+tube(m, (0, -.55, 0), (0, .62, 0), .024, WOOD); tube(m, (-.1, -.57, 0), (.1, -.57, 0), .028, GRIP); tube(m, (0, .5, 0), (0, .7, 0), .034, STEEL, "metal")
+P = lambda x, y: V((x, y, .02 + .9 * x * x - (.05 if y > .75 else 0) + .02 * (y > 1.1)))
+for i in range(6):
+    a, b = -.21 + .07 * i, -.14 + .07 * i
+    for y0, y1 in ((.68, .8), (.8, .95), (.95, 1.08 - .5 * max(abs(a), abs(b)) ** 2)): f = [P(a, y0), P(b, y0), P(b, y1), P(a, y1)]; m.face(f, STEEL, "metal"); m.face([q - V((0, 0, .012)) for q in f][::-1], mix(STEEL, INK, .3), "metal")
+m.box((.42, .03, .05), STEEL, at(0, .68, .03), slot="metal", bev=.01); m.build("shovel", ao=.2, dist=.1)
+m = Mesh(18); m.cyl(.13, .13, 1.36, INK, at(ry=math.pi / 2), n=16)  # brush at the front of the supercart
+for i in range(9):
+    for j in range(5): a = (i + .5 * (j % 2)) / 9 * math.tau; m.box((.22, .05, .17), (RED, GOLD, CYAN)[(i + j) % 3], at(-.54 + .27 * j, .19 * math.cos(a), .19 * math.sin(a), rx=a - math.pi / 2), bev=.012)
+m.build("supercart_brush", ao=.2, dist=.1)
 # Shop icons: foghorn, plate for bulk, ghost driver, stopwatch
 m = Mesh(12); m.box((.42, .3, .3), RED, at(0, 0, .15), bev=.03); m.box((.42, .3, .3), GOLD, at(.12, 0, .45, rz=.3), bev=.03); m.box((.42, .3, .3), BLUE, at(-.05, 0, .75, rz=-.2), bev=.03); [m.box((.24, .012, .1), W, at(x, -.155, z, rz=r), bev=0) for x, z, r in ((0, .15, 0), (.12, .45, .3), (-.05, .75, -.2))]; m.build("i_bulk", ao=.3, dist=.2)
 m = Mesh(13); m.rock(.2, rgb("d9a06a"), at(0, 0, .5), rough=0, sub=4); m.cyl(.205, .2, .1, RED, at(0, 0, .6), n=22, bev=.02); m.box((.3, .2, .025), RED, at(0, -.24, .565), bev=.01); m.cyl(.22, .16, .3, BLUE, at(0, 0, .15), n=20, bev=.04)

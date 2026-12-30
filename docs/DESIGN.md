@@ -22,6 +22,7 @@ En otros juegos del género limpias un montón. Aquí **molestas a alguien que r
 ## El bucle
 
 1. Coges monedas del montón.
+   Cada herramienta tiene su gesto (la pata va al montón y vuelca en el calcetín, el cubo cava, la carretilla se llena a paladas, el supercarro lleva un cepillo) y las monedas solo cuentan como dentro cuando caen.
 2. Las lanzas por la ventanilla. Las que fallan se quedan en el suelo y se recogen.
 3. Baja la multa, sube la **paciencia perdida** de Gerald y ganas **Petty Points**.
 4. Al llegar al 100 % tiene un **ataque de nervios**: se esconde, vuelan papeles y llega un premio de puntos.
