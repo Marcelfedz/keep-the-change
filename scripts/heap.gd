@@ -12,7 +12,8 @@ var nz: int
 var h := PackedFloat32Array()
 var tex: ImageTexture
 var dirty := false
-var coins := MultiMesh.new()
+var coins: Array[MultiMesh] = []  ## in patches, so that what is behind you is not drawn
+const PATCH := 4.5
 
 static func coin_mesh(sides := 10, bottom := true) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -26,7 +27,7 @@ static func coin_mesh(sides := 10, bottom := true) -> ArrayMesh:
 	for i in sides:
 		var a := TAU * i / sides; var b := TAU * (i + 1) / sides; var na := Vector3(cos(a), 0, sin(a)); var nb := Vector3(cos(b), 0, sin(b))
 		v.call(a, -t, na, 0.0); v.call(b, t, nb, 0.0); v.call(a, t, na, 0.0); v.call(a, -t, na, 0.0); v.call(b, -t, nb, 0.0); v.call(b, t, nb, 0.0)
-	return st.commit()
+	st.index(); return st.commit()
 
 ## Coins are only drawn within "reach" of the middle.
 func setup(area: Rect2, density: float, rng_seed: int, reach := 99.0) -> void:
@@ -38,17 +39,29 @@ func setup(area: Rect2, density: float, rng_seed: int, reach := 99.0) -> void:
 	var gm := MeshInstance3D.new(); gm.mesh = g; gm.position = Vector3(area.get_center().x, 0, area.get_center().y); gm.custom_aabb = box; gm.material_override = _mat("ground"); add_child(gm)
 	var rng := RandomNumberGenerator.new(); rng.seed = rng_seed
 	# One coin per jittered grid square, so there are no bald spots.
-	var k := sqrt(1.0 / density); var all: Array[Transform3D] = []
+	var k := sqrt(1.0 / density); var all := {}
 	for i in int(area.size.x / k):
 		for j in int(area.size.y / k):
 			var p := origin + Vector2(i + rng.randf_range(-.2, 1.2), j + rng.randf_range(-.2, 1.2)) * k
 			if p.distance_to(area.get_center()) > reach: continue
 			var b := Basis(Vector3(rng.randf() - .5, 0, rng.randf() - .5).normalized(), rng.randf() * .55) * Basis(Vector3.UP, rng.randf() * TAU)
-			all.append(Transform3D(b, Vector3(clampf(p.x, origin.x, area.end.x), rng.randf() * .06, clampf(p.y, origin.y, area.end.y))))
-	var mm := coins; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = coin_mesh(8, false); mm.instance_count = all.size()
-	for i in all.size(): mm.set_instance_transform(i, all[i])
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _mat("coin"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(origin.x, -1, origin.y), box.size); add_child(mi)
+			var at := Vector3(clampf(p.x, origin.x, area.end.x), rng.randf() * .06, clampf(p.y, origin.y, area.end.y)); var c := Vector2i(((Vector2(at.x, at.z) - origin) / PATCH).floor())
+			if not all.has(c): all[c] = []
+			all[c].append(Transform3D(b, at))
+	var mesh := coin_mesh(8, false); var mat := _mat("coin")
+	for c in all:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = all[c].size(); coins.append(mm)
+		for i in all[c].size(): mm.set_instance_transform(i, all[c][i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); patches.append(mi)
+	_frame()
+
+## Where each patch can be seen, with room for the pile to grow.
+var patches: Array[MultiMeshInstance3D] = []
+func _frame() -> void:
+	for p in patches:
+		var a := AABB(p.multimesh.get_instance_transform(0).origin, Vector3.ZERO)
+		for i in p.multimesh.instance_count: a = a.expand(p.multimesh.get_instance_transform(i).origin)
+		p.custom_aabb = AABB(a.position - Vector3(.2, 1, .2), Vector3(a.size.x + .4, 8, a.size.z + .4))
 
 func _mat(s: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % s)
@@ -64,7 +77,8 @@ func _process(_dt: float) -> void:
 func turn() -> void:
 	var o := h.duplicate(); var mid := Vector3(origin.x + nx * CELL / 2, 0, origin.y + nz * CELL / 2); var r := Basis(Vector3.UP, -PI / 2)
 	for z in nz: for x in nx: h[x * nx + nx - 1 - z] = o[z * nx + x]
-	for i in coins.instance_count: var t := coins.get_instance_transform(i); coins.set_instance_transform(i, Transform3D(r * t.basis, r * (t.origin - mid) + mid))
+	for m in coins: for i in m.instance_count: var t := m.get_instance_transform(i); m.set_instance_transform(i, Transform3D(r * t.basis, r * (t.origin - mid) + mid))
+	_frame()
 	dirty = true
 
 ## A cone holding exactly n coins.

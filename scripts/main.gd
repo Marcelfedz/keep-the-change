@@ -41,7 +41,7 @@ func _ready() -> void:
 	if dev.active: menu.playing = not dev.args.has("page"); menu.show_page(str(dev.args.get("page", "")))
 	else:
 		if saver.restore(): refit()
-		add_child(saver); menu.show_page("title")
+		add_child(saver); add_child(Quality.new()); menu.show_page("title")
 
 func _paid(n: int, at: Vector3) -> void:
 	state.paid += n; hud.kick = 1; earn(n * gerald.mult()); gerald.coins(n, at); overtime.paid()
