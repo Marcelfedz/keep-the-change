@@ -123,5 +123,18 @@ def machines():
     save("lucky", mixdown(1.6, *[(.055 * k, .5, coin(hz(m), 1.0, 4)) for k, m in enumerate((79, 84, 88, 91, 96, 100, 103, 108))]), .6); save("fanfare", room(mixdown(1.7, *[(a, .3, reed(n, d)) for a, n, d in ((0, 60, .16), (.17, 60, .1), (.3, 60, .1), (.42, 67, .3), (.42, 64, .3), (.75, 65, .14), (.9, 72, .7), (.9, 67, .7), (.9, 64, .7))]), .5, .3), .6)
 
 
+def events():
+    """A wall coming down, a fitting, a full load and overtime. Its own seed too."""
+    global rng; rng = np.random.default_rng(41)
+    save("crash", room(mixdown(2.6, (0, 1.5, hit(95, 34, .8, .12, 1.6)), (.02, 1.1, eq(noise(1.6), 60, 2600) * np.exp(-T(1.6) * 3.2)), *[(.05 + rng.uniform(0, 1.0) ** 1.4, rng.uniform(.15, .6), hit(rng.uniform(140, 420), rng.uniform(70, 160), .12, .02, 1.2)) for _ in range(44)], *[(rng.uniform(.3, 1.6), .16, coin(rng.uniform(1700, 3600), .3, 12)) for _ in range(9)]), .5, .22), .95)
+    save("fit", mixdown(.8, *[(.055 * k, .6, hit(900, 500, .05, .008, 1.0)) for k in range(6)], (.38, 1, hit(260, 120, .25, .04, .8)), (.38, .4, ring([880, 1370, 2210], .4, 9))), .6)
+    save("full", mixdown(.9, (0, .7, coin(hz(84), .7, 6)), (.07, .8, coin(hz(91), .8, 5)), (0, .5, hit(220, 110, .14, .03, .5))), .5)
+    # A factory whistle with opinions, then a run up the scale.
+    t = T(1.0); w = (np.sign(np.sin(2 * np.pi * 740 * t)) + np.sign(np.sin(2 * np.pi * 932 * t)) + 1.2 * noise(1.0)) * np.clip(t / .05, 0, 1) * np.clip((1.0 - t) / .25, 0, 1) * (1 + .25 * np.sin(2 * np.pi * 11 * t))
+    save("overtime", room(mixdown(2.0, (0, .3, eq(w, 500, 4200)), *[(.55 + .07 * k, .4, pluck(m, .5, 5)) for k, m in enumerate((72, 76, 79, 84, 88, 91, 96))], (1.05, .5, coin(hz(96), .9, 4))), .4, .2), .7)
+    for i in range(4): save(f"clink{i}", mixdown(.2, (0, .8, coin((1650, 1980, 2350, 2790)[i], .18, 22)), (.004, .35, hit(330 + 40 * i, 210, .06, .01, .4))), .4)
+
+
 if __name__ == "__main__" and "machines" in sys.argv: machines()
-elif __name__ == "__main__": sfx(); musica(); machines(); print("[audio]", len(list(OUT.glob("*.wav"))), "sounds,", sum(f.stat().st_size for f in OUT.iterdir()) // 1024, "KB")
+elif __name__ == "__main__" and "events" in sys.argv: events()
+elif __name__ == "__main__": sfx(); musica(); machines(); events(); print("[audio]", len(list(OUT.glob("*.wav"))), "sounds,", sum(f.stat().st_size for f in OUT.iterdir()) // 1024, "KB")

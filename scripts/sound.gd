@@ -30,6 +30,8 @@ func _ready() -> void:
 	game.lucky.popped.connect(func(at: Vector3): spot("lucky", at, -8, 1.3))
 	game.lucky.taken.connect(func(w: String): play("lucky", 0); if w == "frenzy": game.gerald.speak(Lines.pick("frenzy"), true))
 	game.truck.sent.connect(func(): spot("horn", game.truck.position, 2); spot("engine", game.truck.position, 2))
+	game.truck.crashed.connect(func(at: Vector3): spot("crash", at, 6); play("crash", -9, .8))
+	game.truck.fitted.connect(func(at: Vector3): spot("fit", at, 2))
 	game.truck.beeped.connect(func(): spot("reverse", game.truck.position, -4))
 	game.truck.clanked.connect(func(at: Vector3): spot("clank", at, -4, randf_range(.9, 1.1), .1))
 	game.truck.tipped.connect(func(_n): spot("engine", game.truck.position, 0, 1.1))

@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.13.0] - 2026-12-30
+
+- Buying the dump truck now brings down a wall: rumble, slow motion, rubble, a skid, and it parks next to the window. The hole stays.
+- Every truck upgrade is a part you can see: storeys on the bed, extra axles, flaming exhausts, spoiler, nitro bottles, jet engines, gold everything, a sign on the roof and the nephew at the wheel.
+- New parts drop onto the truck when you close the catalogue, and the catalogue shows your own truck with the next part on.
+- The magnet grows and lights up as it improves.
+
 ## [0.12.0] - 2026-12-30
 
 - Each window is now on a different wall of the building, with its own office, colours and signs. When one is paid its shutters close for good and you walk to the next.

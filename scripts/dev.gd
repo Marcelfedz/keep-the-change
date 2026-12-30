@@ -42,7 +42,7 @@ func _views() -> void:
 	if args.get("page", "") == "ending": game.state.seconds = 2900; game.state.window = 4; game.menu.playing = true; game.menu.ending()
 	if args.has("window"): game.state.window = int(args.window); game.state.facing = mini(3, int(args.window)); game.fit_office(); game.refit(); game.world.side = 0; game.gerald.closed = 0
 	if args.has("lucky"): seed(3); game.lucky.pop()
-	if args.has("shop"): game.shop.toggle()
+	if args.has("shop"): game.shop.toggle(); if args.has("pick"): game.shop._choose(args.pick)
 	if args.has("carry"): game.state.carried = int(args.carry)
 	if args.has("melt"): game.gerald.annoy(100)
 	for v in String(args.views).split(";"):
@@ -278,6 +278,7 @@ func test_film() -> void:
 	await go(Vector3(0, 0, 1)); p.look_to(Hands.TARGET); await frames(10); game.hands.auto = true; await _film("throw", 4, 14); game.hands.auto = false
 
 func _film(what: String, n: int, gap: int) -> void:
+	if DisplayServer.get_name() == "headless": await frames(n * gap); return
 	var sheet := Image.create(1600, 450 * ceili(n / 2.0), false, Image.FORMAT_RGB8)
 	for i in n:
 		await frames(gap); await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8); im.resize(800, 450); sheet.blit_rect(im, Rect2i(0, 0, 800, 450), Vector2i(800 * (i % 2), 450 * int(i / 2.0)))
@@ -291,3 +292,14 @@ func test_dump() -> void:
 func test_next() -> void:
 	var s: State = game.state; s.levels.truck = 1; s.levels.grandma = 3; s.levels.pigeon = 3; game.refit(); await frames(300); var n: int = game.hill.take(Vector3(0, 0, 13), State.GOALS[0]); game.office.add(Vector3(0, 0, -5), n); game._paid(n, Hands.TARGET); game.player.position = Vector3(1, 0, 2.5); game.player.look(-.2, .05)
 	await frames(100); await _film("next", 1, 5); await frames(110); await _film("nextb", 2, 100); await go(Vector3(8, 0, 0)); await _film("nextc", 1, 5); await go(Vector3(2, 0, 1.5)); game.player.look_to(Hands.TARGET); await _film("nextd", 2, 60)
+
+## Photographs the truck coming through the wall.
+func test_crash() -> void:
+	args["watch"] = "1"; var s: State = game.state; s.petty = 20000; game.player.position = Vector3(1, 0, 2); await frames(20); game.shop.toggle(); await frames(5); game.buy("truck"); await frames(62); await _film("crash", 6, 14); await frames(170); await _film("parked", 2, 20)
+	check(game.truck.state == Truck.LOAD and not game.world.plugs[3].visible, "parked, wall gone"); check(count() == State.ALL, "count")
+
+## Every truck level, from outside.
+func test_dressed() -> void:
+	var s: State = game.state; game.player.set_physics_process(false); game.hands.visible = false; game.player.position = Vector3(1.6, 0, 5.6); game.player.look_to(Vector3(5, 1.4, 1.8)); var n := 0; s.levels.truck = 1; game.refit()
+	for k in [[0, 0, 0, 0], [1, 1, 1, 0], [2, 2, 2, 1], [3, 3, 3, 1], [4, 4, 4, 1], [6, 6, 5, 1]]:
+		s.levels.bed = k[0]; s.levels.bulk = k[1]; s.levels.turbo = k[2]; s.levels.nephew = k[3]; s.levels.magnet = k[0]; game.refit(); await frames(70); s.in_truck = game.truck.cap(); await frames(20); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://shots/dress%d.png" % n); n += 1
