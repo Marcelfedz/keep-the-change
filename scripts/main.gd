@@ -34,10 +34,10 @@ func _ready() -> void:
 	office.setup(Rect2(-9, -9.5, 18, 6), 80, 2); add_child(office)
 	gerald.game = self; add_child(gerald); coins.gerald = gerald; coins.bonked.connect(func(_p): state.bonks += 1; gerald.bonk())
 	gerald.says.connect(hud.say); gerald.meltdown.connect(_meltdown); rang.connect(_rang)
-	coins.world = world; coins.hill = hill; coins.office = office; coins.hand = hands.hold_point; coins.paid.connect(_paid); add_child(coins)
+	coins.world = world; coins.hill = hill; coins.office = office; coins.hand = hands.seat_of; coins.paid.connect(_paid); add_child(coins)
 	player.world = world; player.hill = hill; player.position = Vector3(0, 0, 3.2); add_child(player)
 	hands.game = self; player.cam.add_child(hands); crew.game = self; add_child(crew); lucky.game = self; add_child(lucky); overtime.game = self; add_child(overtime); truck.game = self; add_child(truck); coins.truck = truck; coins.loaded.connect(func(n, _p): truck.put(n)); truck.tipped.connect(_tipped); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
-	saver.game = self; dev.game = self; add_child(dev); menu.game = self; menu.process_mode = Node.PROCESS_MODE_ALWAYS; sound.process_mode = Node.PROCESS_MODE_ALWAYS; add_child(menu); menu.apply()
+	saver.game = self; coins.caught.connect(func(n: float): hud.gain += n; hud.ring.kick = 1); dev.game = self; add_child(dev); menu.game = self; menu.process_mode = Node.PROCESS_MODE_ALWAYS; sound.process_mode = Node.PROCESS_MODE_ALWAYS; add_child(menu); menu.apply()
 	if dev.active: menu.playing = not dev.args.has("page"); menu.show_page(str(dev.args.get("page", "")))
 	else:
 		if saver.restore(): refit()

@@ -29,6 +29,9 @@ var extra := ProgressBar.new()
 var extra_text := Label.new()
 var extra_fill: StyleBoxFlat
 var white := ColorRect.new()
+var ring := Ring.new()
+var gain := 0.0
+var gain_t := 0.0
 const INK := Color("2c2a3a")
 const PAPER := Color("fff3d6")
 
@@ -63,12 +66,20 @@ func _ready() -> void:
 	place(load_bar, Control.PRESET_CENTER_BOTTOM, Rect2(-150, -64, 300, 36)); place(text(load_text, 26), Control.PRESET_CENTER_BOTTOM, Rect2(-150, -66, 300, 38))
 	place(text(hint, 26, "body"), Control.PRESET_CENTER, Rect2(-400, 44, 800, 40))
 	place(text(way, 40, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(0, 0, 420, 60)); way.pivot_offset = Vector2(210, 30)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(ring, Control.PRESET_CENTER, Rect2(-40, -40, 80, 80))
 	dot.add_theme_stylebox_override("panel", box(PAPER, 6, 2)); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(dot, Control.PRESET_CENTER, Rect2(-5, -5, 10, 10))
 
 ## Words that jump out of the screen and fade.
 func pop(words: String, size: int, c: Color, at := Vector2(800, 380), stay := .9) -> void:
 	var l := text(Label.new(), size, "title", c); l.text = words; add_child(l); l.reset_size(); l.pivot_offset = l.size / 2; l.position = at - l.size / 2; l.rotation = randf_range(-.06, .06); l.scale = Vector2.ONE * .3
 	var tw := l.create_tween(); tw.tween_property(l, "scale", Vector2.ONE, .22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_interval(stay); tw.set_parallel(); tw.tween_property(l, "position:y", l.position.y - 60, .35); tw.tween_property(l, "modulate:a", 0.0, .35); tw.chain().tween_callback(l.queue_free)
+
+## +n, floating up from the ring, a few times a second at most.
+func _gains(dt: float) -> void:
+	gain_t -= dt; ring.kick = maxf(0, ring.kick - dt * 6); ring.level = game.hands.level; ring.visible = game.state.carried > 0; ring.queue_redraw()
+	if gain < 1 or gain_t > 0: return
+	var l := text(Label.new(), 26, "title", Color("ffcf4a")); l.text = "+%s" % State.commas(int(round(gain))); add_child(l); l.reset_size(); var v := get_viewport().get_visible_rect().size; l.position = v / 2 + Vector2(randf_range(34, 60), randf_range(-30, 0)); gain = 0; gain_t = .16
+	var tw := l.create_tween().set_parallel(); tw.tween_property(l, "position:y", l.position.y - 56, .55).set_ease(Tween.EASE_OUT); tw.tween_property(l, "modulate:a", 0.0, .55).set_ease(Tween.EASE_IN); tw.chain().tween_callback(l.queue_free)
 
 ## The whole screen, for a blink.
 func flash() -> void: white.color.a = .7; create_tween().tween_property(white, "color:a", 0.0, .5).set_ease(Tween.EASE_OUT)
@@ -90,7 +101,7 @@ func _way() -> void:
 	way.text = "WINDOW %d" % (game.state.facing + 1) if ahead else "WINDOW %d  >>" % (game.state.facing + 1) if at.x > 0 else "<<  WINDOW %d" % (game.state.facing + 1); way.position = Vector2(clampf(x, 250, v.x - 250) - 210, 250 + 10 * sin(Time.get_ticks_msec() * .008))
 
 func _process(dt: float) -> void:
-	_way()
+	_way(); _gains(dt)
 	var s: State = game.state; var g: Gerald = game.gerald
 	_speech(dt); points_shown = lerpf(points_shown, s.petty, 1 - exp(-dt * 12)); points.text = State.commas(int(round(points_shown)))
 	var ready_now: bool = game.shop.anything(); tab.visible = not game.shop.visible and (ready_now or s.petty > 0); tab.text = "[TAB] Buy something!" if ready_now else "[TAB] Upgrades"; tab.modulate.a = .8 + .2 * sin(Time.get_ticks_msec() * .008) if ready_now else .55

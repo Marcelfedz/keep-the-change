@@ -274,7 +274,7 @@ func _pay_all(n: int) -> void:
 
 ## Photographs a grab and a throw as they happen: --test=film --tool=3 (needs WIN=1).
 func test_film() -> void:
-	var s: State = game.state; s.tool = int(args.get("tool", "0")); game.refit(); await frames(20); var p: Player = game.player; await reach_hill(); await frames(10); game.hands.auto = true; await _film("grab", 4, 5); await frames(150); game.hands.auto = false
+	var s: State = game.state; s.tool = int(args.get("tool", "0")); game.refit(); await frames(20); var p: Player = game.player; await reach_hill(); p.look_to(Vector3(p.position.x, .9, p.position.z + 2.9)); await frames(10); game.hands.auto = true; await _film("grab", 6, 4); await frames(150); game.hands.auto = false
 	await go(Vector3(0, 0, 1)); p.look_to(Hands.TARGET); await frames(10); game.hands.auto = true; await _film("throw", 4, 14); game.hands.auto = false
 
 func _film(what: String, n: int, gap: int) -> void:

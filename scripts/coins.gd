@@ -3,7 +3,7 @@ class_name Coins extends Node3D
 
 signal paid(worth: int, at: Vector3)
 signal landed(at: Vector3, speed: float)
-signal caught  ## a grabbed coin reached your paws
+signal caught(share: float)  ## a grabbed coin landed in your hold, with the pennies it stands for
 signal loaded(worth: int, at: Vector3)  ## fell into the truck
 const MAX := 900
 enum { FREE, AIR, REST, PAID, SHOW, ROLL, SPIN }
@@ -14,7 +14,7 @@ signal bonked(at: Vector3)
 var gerald: Gerald
 var truck: Node3D
 var swirl := false  ## the vacuum makes them spiral
-var hand: Callable  ## where "just for show" coins fly to
+var hand: Callable  ## where coin number i lands in your hold
 var pos := PackedVector3Array()
 var vel := PackedVector3Array()   ## for SHOW: the top of the arc
 var org := PackedVector3Array()   ## for SHOW: where it started
@@ -23,12 +23,14 @@ var worth := PackedInt32Array()
 var age := PackedFloat32Array()
 var hits := PackedByteArray()
 var dur := PackedFloat32Array()
+var share := PackedFloat32Array()
 var dest: Array[Node3D] = []      ## for SHOW: who catches it; nobody means you
 var free: PackedInt32Array = []
+var last := 0
 var mm := MultiMesh.new()
 
 func _ready() -> void:
-	pos.resize(MAX); vel.resize(MAX); org.resize(MAX); state.resize(MAX); worth.resize(MAX); age.resize(MAX); hits.resize(MAX); dur.resize(MAX); dest.resize(MAX)
+	pos.resize(MAX); vel.resize(MAX); org.resize(MAX); state.resize(MAX); worth.resize(MAX); age.resize(MAX); hits.resize(MAX); dur.resize(MAX); share.resize(MAX); dest.resize(MAX)
 	mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Heap.coin_mesh(12); mm.instance_count = MAX
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/coin.gdshader")
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 20, 50)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
@@ -44,10 +46,18 @@ func spawn(p: Vector3, v: Vector3, n: int, st := AIR, to: Node3D = null) -> void
 		for i in MAX:
 			if age[i] > age[k]: k = i
 		_settle(k)
-	k = free[-1]; free.resize(free.size() - 1)
+	k = free[-1]; last = k; free.resize(free.size() - 1)
 	pos[k] = p; vel[k] = v; worth[k] = n; state[k] = st; age[k] = 0; hits[k] = 0; dur[k] = randf_range(.2, .42)
-	dest[k] = to
+	dest[k] = to; share[k] = 0
 	if st == SHOW: org[k] = p; vel[k] = p + v
+
+## Coins on their way into your hold: from a point, up over the rim, down to their own place.
+func pour(p: Vector3, n: int, k: int, spread := .12, high := .35, time := .3) -> void:
+	k = clampi(k, 1, maxi(1, n))
+	for i in k:
+		if free.is_empty(): return
+		var j := Vector3(randf() - .5, randf() - .5, randf() - .5) * spread * 2; spawn(p + j, Vector3(randf_range(-.2, .2), high * randf_range(.6, 1.4), randf_range(-.2, .2)), 0, SHOW)
+		var q := last; share[q] = n / float(k); dur[q] = time * randf_range(.75, 1.35)
 
 ## Several coins sharing n pennies.
 func burst(p: Vector3, v: Vector3, n: int, k: int, spread := .5) -> void:
@@ -93,7 +103,7 @@ func gather(p: Vector3, r: float, room: int) -> int:
 	for i in MAX:
 		var s := state[i]
 		if (s == REST or s == ROLL or s == SPIN) and worth[i] > 0 and worth[i] <= room - got and Vector2(pos[i].x - p.x, pos[i].z - p.z).length() < r and absf(pos[i].y - p.y) < 1.5:
-			got += worth[i]; state[i] = SHOW; dest[i] = null; worth[i] = 0; age[i] = 0; org[i] = pos[i]; vel[i] = pos[i] + Vector3(0, .8, 0); dur[i] = randf_range(.18, .3)
+			got += worth[i]; share[i] = worth[i]; state[i] = SHOW; dest[i] = null; worth[i] = 0; age[i] = 0; org[i] = pos[i]; vel[i] = pos[i] + Vector3(0, .8, 0); dur[i] = randf_range(.18, .3)
 	return got
 
 func _physics_process(dt: float) -> void:
@@ -114,12 +124,12 @@ func _show(i: int) -> void:
 	var t := age[i] / dur[i]
 	var mine := dest[i] == null
 	if t >= 1 or not (mine or is_instance_valid(dest[i])):
-		_done(i)
-		if mine: caught.emit()
+		var part := share[i]; _done(i)
+		if mine: caught.emit(part)
 		return
 	t *= t * (1.6 - .6 * t); var whirl := Vector3.ZERO
 	if swirl and mine: var a := t * 14 + i; whirl = Vector3(cos(a), sin(a), 0) * .5 * t * (1 - t) * (1 + i % 3); whirl = whirl.rotated(Vector3.UP, i)
-	var to: Vector3 = hand.call() if mine else dest[i].global_position; var p := org[i].lerp(vel[i], t).lerp(vel[i].lerp(to, t), t) + whirl; pos[i] = p
+	var to: Vector3 = hand.call(i) if mine else dest[i].global_position; var p := org[i].lerp(vel[i], t).lerp(vel[i].lerp(to, t), t) + whirl; pos[i] = p
 	mm.set_instance_transform(i, Transform3D(_tumble(i).scaled(Vector3.ONE * (1 - t * .35)), p))
 
 func _tumble(i: int) -> Basis: return Basis(Vector3(sin(i), .3, cos(i)).normalized(), age[i] * (9 + i % 5) + i)

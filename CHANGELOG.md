@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.15.0] - 2026-12-30
+
+- Every tool now has its own way of picking coins up: a paw reaches out and tips them into your other paw or the sock, the bucket digs, the wheelbarrow is filled with a shovel, and the supercart has a spinning brush that throws them in.
+- Coins fall into the hold one by one, each to its own place, with a clink that rises as it fills. Tools squash as coins land, and a full load jumps and rings.
+- A ring round the dot shows how full you are, with the pennies gained floating up from it.
+- Arms stretch as far as they need to.
+
 ## [0.14.0] - 2026-12-30
 
 - Every so many pennies (500 at first, 40,000 at the end) there is a flash, a shock wave and a whistle, and the whole crew works twice as fast for 20 seconds.
