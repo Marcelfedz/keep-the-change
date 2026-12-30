@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.10.0] - 2026-12-30
+
+- Supercart: electric, fast, and scoops pennies just by driving into the heap.
+- Penny Vac: sucks coins in a spiral from across the room and blows them back out at Gerald.
+- Dump truck: fill it, press E, and it backs up beeping and tips the lot through the side window for bonus points.
+- Truck upgrades: Bigger Bed, Bulk Discount, The Nephew (sends it alone), Giant Magnet (fills it alone) and Nitro.
+- New sounds for all of it.
+
 ## [0.9.0] - 2026-12-30
 
 - Five kinds of helpers fetch pennies on their own and throw them through the side windows, up to 29 at once.

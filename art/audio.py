@@ -109,4 +109,19 @@ def musica():
     subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", str(OUT / "music.wav"), "-q:a", "5", str(OUT / "music.ogg")], check=True); (OUT / "music.wav").unlink()
 
 
-if __name__ == "__main__": sfx(); musica(); print("[audio]", len(list(OUT.glob("*.wav"))), "sounds,", sum(f.stat().st_size for f in OUT.iterdir()) // 1024, "KB")
+def machines():
+    """Vacuum, truck, magnet and aliens. Its own seed, so the older sounds stay the same."""
+    global rng; rng = np.random.default_rng(23); t = T(.34); env = np.hanning(len(t)) ** .6
+    for i in range(2): save(f"suck{i}", (sweep(noise(.34), 500, 1500 + 300 * i, .8, 14) * 2 + .25 * np.sin(2 * np.pi * (210 + 25 * i) * t) + .12 * np.sin(2 * np.pi * (633 + 60 * i) * t)) * env, .4)
+    save("blow", sweep(noise(.3), 1900, 500, .9, 12) * np.hanning(int(.3 * SR)) ** .5, .4); t = T(1.7); f = 46 + 26 * np.clip(t / .5, 0, 1) - 14 * np.clip((t - .8) / .9, 0, 1); ph = 2 * np.pi * np.cumsum(f) / SR
+    save("engine", eq(sum(np.sin(k * ph + k) / k for k in range(1, 18)) * (1 + .3 * np.sin(ph / 2)), 40, 900) * np.clip(t / .08, 0, 1) * np.clip((1.7 - t) / .5, 0, 1), .55)
+    t = T(.22); save("reverse", (np.sin(2 * np.pi * 1180 * t) + .3 * np.sin(2 * np.pi * 2360 * t)) * np.clip(t / .005, 0, 1) * np.clip((.22 - t) / .02, 0, 1), .22)
+    t = T(.7); save("horn", eq(sum(np.sign(np.sin(2 * np.pi * h * t)) for h in (311, 392)), 200, 2600) * np.clip(t / .02, 0, 1) * np.clip((.7 - t) / .12, 0, 1), .4)
+    for i in range(2): save(f"pour{i}", mixdown(.9, *[(rng.uniform(0, .6), rng.uniform(.2, .7), coin(rng.uniform(1300, 3300), .25, 18)) for _ in range(46)]), .6)
+    save("clank", mixdown(.8, (0, 1, hit(120, 60, .4, .05, 1)), (0, .5, ring([340, 517, 811, 1330], .8, 6))), .6); t = T(1.1); save("beam", np.sin(2 * np.pi * np.cumsum(620 + 240 * np.sin(2 * np.pi * 7 * t) + 300 * t) / SR) * np.hanning(len(t)), .3)
+    for i in range(2): t = T(.5); g = 330 + 40 * i; save(f"coo{i}", np.sin(2 * np.pi * np.cumsum(g + 60 * np.sin(np.pi * t / .5) + 9 * np.sin(2 * np.pi * 26 * t)) / SR) * (np.exp(-((t - .1) / .05) ** 2) + np.exp(-((t - .3) / .09) ** 2)), .3)
+    save("lucky", mixdown(1.6, *[(.055 * k, .5, coin(hz(m), 1.0, 4)) for k, m in enumerate((79, 84, 88, 91, 96, 100, 103, 108))]), .6); save("fanfare", room(mixdown(1.7, *[(a, .3, reed(n, d)) for a, n, d in ((0, 60, .16), (.17, 60, .1), (.3, 60, .1), (.42, 67, .3), (.42, 64, .3), (.75, 65, .14), (.9, 72, .7), (.9, 67, .7), (.9, 64, .7))]), .5, .3), .6)
+
+
+if __name__ == "__main__" and "machines" in sys.argv: machines()
+elif __name__ == "__main__": sfx(); musica(); machines(); print("[audio]", len(list(OUT.glob("*.wav"))), "sounds,", sum(f.stat().st_size for f in OUT.iterdir()) // 1024, "KB")

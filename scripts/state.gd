@@ -3,7 +3,7 @@ class_name State extends RefCounted
 
 const ALL := 1_000_000
 const GOALS := [50_000, 200_000, 500_000, 1_000_000]  ## pennies paid when each window is done
-const KEEP := ["paid", "carried", "petty", "tool", "levels", "window", "seconds", "melts", "bonks", "rings"]
+const KEEP := ["paid", "carried", "petty", "tool", "levels", "window", "in_truck", "seconds", "melts", "bonks", "rings"]
 var window := 0       ## windows finished
 var seconds := 0.0
 var melts := 0
@@ -11,6 +11,7 @@ var bonks := 0
 var rings := 0
 var paid := 0
 var carried := 0
+var in_truck := 0
 var petty := 0.0
 var tool := 0
 var levels := {}
@@ -21,6 +22,8 @@ const TOOLS := [
 	{"name": "Used Sock", "mesh": "sock", "joke": "Slightly damp.", "cap": 30, "grab": 4, "cost": 40},
 	{"name": "Bucket", "mesh": "bucket", "joke": "Now it's a lifestyle.", "cap": 120, "grab": 14, "cost": 1200},
 	{"name": "Wheelbarrow", "mesh": "barrow", "joke": "Squeaks. On purpose.", "cap": 500, "grab": 60, "cost": 12000},
+	{"name": "Supercart", "mesh": "supercart", "joke": "Electric. 0 to petty in 2 seconds.", "cap": 2500, "grab": 260, "cost": 90000, "speed": 1.7},
+	{"name": "Penny Vac", "mesh": "vac", "joke": "Sucks. Then blows.", "cap": 12000, "grab": 420, "cost": 900000, "speed": 1.15},
 ]
 ## Each level multiplies by "by"; the price grows by "up".
 const ITEMS := {
@@ -30,6 +33,12 @@ const ITEMS := {
 	"robot": {"group": "crew", "name": "PENNY-9000", "mesh": "robot", "joke": "It has read the fine print. All of it.", "does": "Never stops. Never blinks.", "cost": 30000, "up": 2.0, "max": 5, "carry": 1200, "pace": 4.0},
 	"alien": {"group": "crew", "name": "Alien", "mesh": "alien", "joke": "Came for our leader. Got a queue number.", "does": "Beams pennies up. Beams them out.", "cost": 250000, "up": 2.2, "max": 4, "carry": 6000, "pace": 5.0},
 	"coffee": {"group": "crew", "name": "Free Coffee", "mesh": "i_coffee", "joke": "Decaf is a crime here.", "does": "Everyone moves faster", "cost": 1500, "up": 3.6, "by": 1.2, "max": 6},
+	"truck": {"group": "truck", "name": "Dump Truck", "mesh": "dumper", "joke": "Indoors. Yes. Indoors.", "does": "Fill it, press E, enjoy", "cost": 6000, "up": 1.0, "by": 1.0, "max": 1},
+	"bed": {"group": "truck", "needs": "truck", "name": "Bigger Bed", "mesh": "i_bed", "joke": "Suspension not included.", "does": "The truck holds more", "cost": 9000, "up": 3.4, "by": 1.9, "max": 6},
+	"bulk": {"group": "truck", "needs": "truck", "name": "Bulk Discount", "mesh": "i_bulk", "joke": "You pay more. That's the discount.", "does": "Truck pennies give more points", "cost": 14000, "up": 3.6, "by": 1.25, "max": 6},
+	"nephew": {"group": "truck", "needs": "truck", "name": "The Nephew", "mesh": "i_nephew", "joke": "He's nine. He's insured.", "does": "Sends the truck when it is full", "cost": 25000, "up": 1.0, "by": 1.0, "max": 1},
+	"magnet": {"group": "truck", "needs": "truck", "name": "Giant Magnet", "mesh": "magnet", "joke": "Pennies aren't magnetic. Shh.", "does": "Feeds the truck on its own", "cost": 40000, "up": 3.2, "by": 1.8, "max": 6},
+	"turbo": {"group": "truck", "needs": "truck", "name": "Nitro", "mesh": "i_turbo", "joke": "For a nine metre trip.", "does": "Faster truck and magnet", "cost": 20000, "up": 3.4, "by": 1.25, "max": 5},
 	"paws": {"group": "you", "name": "Quick Paws", "mesh": "paw_r", "joke": "Raccoon hands. Raccoon rules.", "does": "Grab more at once", "cost": 30, "up": 3.6, "by": 1.3, "max": 6},
 	"pockets": {"group": "you", "name": "Deep Pockets", "mesh": "i_pockets", "joke": "You jingle when you blink.", "does": "Carry more", "cost": 80, "up": 3.6, "by": 1.2, "max": 6},
 	"shoes": {"group": "you", "name": "Comfy Shoes", "mesh": "i_shoes", "joke": "For the long walk to justice.", "does": "Walk faster", "cost": 60, "up": 4.0, "by": 1.1, "max": 5},
@@ -67,6 +76,8 @@ func stat(k: String) -> String:
 	if k == "tool":
 		var t: Dictionary = TOOLS[mini(tool + 1, TOOLS.size() - 1)]; return "Carries %s" % commas(int(t.cap * perk("pockets")))
 	if ITEMS[k].has("carry"): return "%s a trip" % commas(ITEMS[k].carry)
+	if k == "bed": return "Holds %s%s" % [commas(int(5000 * perk(k))), "  >  %s" % commas(int(5000 * perk(k) * ITEMS[k].by)) if price(k) > 0 else ""]
+	if ITEMS[k].max == 1: return "One is plenty"
 	var now := perk(k); var arrow := "" if price(k) < 0 else "  >  x%s" % num(now * ITEMS[k].by); return "x%s%s" % [num(now), arrow]
 
 static func num(v: float) -> String: return "%.1f" % v if v < 10 else commas(int(v))

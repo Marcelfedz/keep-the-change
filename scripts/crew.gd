@@ -72,7 +72,9 @@ var _clock := 0.0
 func _physics_process(dt: float) -> void:
 	_clock += dt
 	if _clock > 1: rate = lerpf(rate, _count / _clock, .25); _count = 0; _clock = 0
-	for h in staff: _work(h, dt)
+	for h in staff:
+		if h.lane > 3.9 and h.lane < 6.6 and game.truck.owned() and not h.info.has("fly"): h.lane = 7.0
+		_work(h, dt)
 
 func _work(h: Helper, dt: float) -> void:
 	h.t += dt; var p := h.node.position; var goal := p; var flies: bool = h.info.has("fly")

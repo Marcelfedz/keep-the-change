@@ -33,8 +33,8 @@ func restore() -> bool:
 		if not d.has(k): continue
 		if k == "levels": for q in s.levels: s.levels[q] = clampi(int(d.levels.get(q, 0)), 0, State.ITEMS[q].max)
 		else: s.set(k, d[k])
-	s.tool = clampi(s.tool, 0, State.TOOLS.size() - 1); s.paid = clampi(s.paid, 0, State.ALL); s.carried = clampi(s.carried, 0, State.ALL - s.paid)
-	unpack(game.hill, d.hill, State.ALL - s.paid - s.carried); unpack(game.office, d.office, s.paid); return true
+	s.tool = clampi(s.tool, 0, State.TOOLS.size() - 1); s.paid = clampi(s.paid, 0, State.ALL); s.carried = clampi(s.carried, 0, State.ALL - s.paid); s.in_truck = clampi(s.in_truck, 0, State.ALL - s.paid - s.carried)
+	unpack(game.hill, d.hill, State.ALL - s.paid - s.carried - s.in_truck); unpack(game.office, d.office, s.paid); return true
 
 ## The count is what matters: heights are scaled to match it.
 func unpack(h: Heap, b64: String, n: int) -> void:
