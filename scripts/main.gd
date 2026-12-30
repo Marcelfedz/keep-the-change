@@ -12,6 +12,7 @@ var office := Heap.new()
 var coins := Coins.new()
 var hands := Hands.new()
 var crew := Crew.new()
+var truck := Truck.new()
 var hud := Hud.new()
 var gerald := Gerald.new()
 var shop := Shop.new()
@@ -30,7 +31,7 @@ func _ready() -> void:
 	gerald.says.connect(hud.say); gerald.meltdown.connect(_meltdown); rang.connect(_rang)
 	coins.world = world; coins.hill = hill; coins.office = office; coins.hand = hands.hold_point; coins.paid.connect(_paid); add_child(coins)
 	player.world = world; player.hill = hill; player.position = Vector3(0, 0, 3.2); add_child(player)
-	hands.game = self; player.cam.add_child(hands); crew.game = self; add_child(crew); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
+	hands.game = self; player.cam.add_child(hands); crew.game = self; add_child(crew); truck.game = self; add_child(truck); coins.truck = truck; coins.loaded.connect(func(n, _p): truck.put(n)); truck.tipped.connect(_tipped); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
 	saver.game = self; dev.game = self; add_child(dev); menu.game = self; menu.process_mode = Node.PROCESS_MODE_ALWAYS; sound.process_mode = Node.PROCESS_MODE_ALWAYS; add_child(menu); menu.apply()
 	if dev.active: menu.playing = not dev.args.has("page"); menu.show_page(str(dev.args.get("page", "")))
 	else:
@@ -46,7 +47,7 @@ func _window_done() -> void:
 	if not dev.active or dev.args.has("receipt"): get_tree().create_timer(2.6).timeout.connect(menu.receipt)
 
 ## After a purchase or a load.
-func refit() -> void: player.speed = 5.0 * state.perk("shoes"); hands.equip(); crew.refit()
+func refit() -> void: player.speed = 5.0 * state.perk("shoes") * State.TOOLS[state.tool].get("speed", 1.0); hands.equip(); truck.refit(); crew.refit()
 
 func _process(dt: float) -> void: state.seconds += dt
 
@@ -57,6 +58,8 @@ func earn(p: float) -> void:
 func _meltdown(bonus: int) -> void:
 	bonus = int(bonus * state.perk("manners"))
 	state.petty += bonus; state.melts += 1; hud.pop("MELTDOWN!", 110, Color("ff5a3a")); hud.pop("+%s petty points" % State.commas(bonus), 48, Color("ffcf4a"), Vector2(800, 480), 1.3)
+
+func _tipped(n: int) -> void: hud.pop("DELIVERED %s" % State.commas(n), 64, Color("6fd28a"), Vector2(800, 330), 1.2)
 
 func buy(what: String) -> bool:
 	if not state.buy(what): return false

@@ -13,6 +13,7 @@ var office: Heap
 signal bonked(at: Vector3)
 var gerald: Gerald
 var truck: Node3D
+var swirl := false  ## the vacuum makes them spiral
 var hand: Callable  ## where "just for show" coins fly to
 var pos := PackedVector3Array()
 var vel := PackedVector3Array()   ## for SHOW: the top of the arc
@@ -105,7 +106,9 @@ func _show(i: int) -> void:
 		_done(i)
 		if mine: caught.emit()
 		return
-	t *= t * (1.6 - .6 * t); var to: Vector3 = hand.call() if mine else dest[i].global_position; var p := org[i].lerp(vel[i], t).lerp(vel[i].lerp(to, t), t); pos[i] = p
+	t *= t * (1.6 - .6 * t); var whirl := Vector3.ZERO
+	if swirl and mine: var a := t * 14 + i; whirl = Vector3(cos(a), sin(a), 0) * .5 * t * (1 - t) * (1 + i % 3); whirl = whirl.rotated(Vector3.UP, i)
+	var to: Vector3 = hand.call() if mine else dest[i].global_position; var p := org[i].lerp(vel[i], t).lerp(vel[i].lerp(to, t), t) + whirl; pos[i] = p
 	mm.set_instance_transform(i, Transform3D(_tumble(i).scaled(Vector3.ONE * (1 - t * .35)), p))
 
 func _tumble(i: int) -> Basis: return Basis(Vector3(sin(i), .3, cos(i)).normalized(), age[i] * (9 + i % 5) + i)

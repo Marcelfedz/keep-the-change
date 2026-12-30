@@ -4,7 +4,7 @@ class_name World extends Node3D
 const X := 9.0
 const Z0 := -3.0
 const Z1 := 22.0
-## Solid boxes on the ground, as [min x, min z, max x, max z, height].
+## Solid boxes on the ground, as [min x, min z, max x, max z, height]. A sixth number marks the truck: it moves, and coins ignore it.
 var solids: Array[PackedFloat32Array] = []
 var parts := {}
 var mats := {}
@@ -83,14 +83,14 @@ static func opening(p: Vector3) -> bool:
 
 ## Is this point inside a piece of furniture?
 func blocked(p: Vector3) -> bool:
-	for s in solids: if p.x > s[0] and p.x < s[2] and p.z > s[1] and p.z < s[3] and p.y < s[4] - .1: return true
+	for s in solids: if s.size() == 5 and p.x > s[0] and p.x < s[2] and p.z > s[1] and p.z < s[3] and p.y < s[4] - .1: return true
 	return false
 
 ## Height of the furniture under a point.
 func floor_at(p: Vector3) -> float:
 	var y := 0.0
 	for s in solids:
-		if p.x > s[0] and p.x < s[2] and p.z > s[1] and p.z < s[3] and p.y > s[4] - .25: y = maxf(y, s[4])
+		if s.size() == 5 and p.x > s[0] and p.x < s[2] and p.z > s[1] and p.z < s[3] and p.y > s[4] - .25: y = maxf(y, s[4])
 	return y
 
 func _lights() -> void:
