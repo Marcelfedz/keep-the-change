@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.20.0] - 2026-12-30
+
+- After the last penny you can roll the credits: a story at random for each clerk and for everyone you hired, some very serious job titles, and a last word. Different every time.
+- They are also on the title screen once you have paid it all.
+
 ## [0.19.0] - 2026-12-30
 
 - What is left of the window is now a wide bar under the fine, with large numbers, and turns gold near the end.

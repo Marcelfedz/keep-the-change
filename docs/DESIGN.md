@@ -74,7 +74,7 @@ El montón es el mismo todo el juego: el millón se ve entero desde el primer se
 
 **Ritmo:** cada herramienta debe durar entre 5 y 9 minutos. En la segunda partida de Marcel la carretilla duraba más de 10 y la aspiradora solo se usaba al final, así que el supercarro llega ahora a la vez que se paga la ventanilla 1 y la aspiradora, a mitad de la 3. Un bot que siempre compra lo más barato es la referencia (`--test=economy --goal=1000000`).
 
-**Final:** al fondo del montón está la multa original. La firmó Gerald, por el sitio donde él aparca siempre. Pagas el último céntimo y te multan por el camión.
+**Final:** al fondo del montón está la multa original. La firmó Gerald, por el sitio donde él aparca siempre. Pagas el último céntimo y te multan por el camión. Después salen los **créditos** (`scripts/credits.gd`): qué fue de cada uno, con una historia al azar por personaje, solo de los que contrataste, y distintos cada vez.
 
 ## Técnica
 

@@ -64,6 +64,15 @@ func become(k: int) -> void:
 func part(n: String, to: Node3D, p := Vector3.ZERO) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = game.world.parts[n]; m.position = p; to.add_child(m); return m
 
+## A clerk standing still, for the credits.
+static func statue(parts: Dictionary, k: int) -> Node3D:
+	var r: Dictionary = CLERKS[k]; var n := Node3D.new(); var h := Node3D.new(); h.position = r.head
+	var add := func(q: String, to: Node3D, p: Vector3) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = parts[q]; m.position = p; to.add_child(m); return m
+	add.call(r.pre + "_body", n, Vector3.ZERO); n.add_child(h); add.call(r.pre + "_head", h, Vector3.ZERO); add.call(r.pre + "_mouth", h, r.mouth)
+	for s in [-1, 1]: add.call("g_pupil", h, r.eye * Vector3(s, 1, 1)); add.call(r.pre + "_lid", h, Vector3(s * r.eye.x, r.eye.y, r.lid)).rotation.x = -.35; add.call(r.pre + "_brow", h, r.brow * Vector3(s, 1, 1))
+	for i in r.arms.size(): add.call(r.pre + "_arm", n, r.arms[i]).rotation = Vector3(-.75 - r.get("lift", 0.0), 0, (-1 if i % 2 == 0 else 1) * (.12 + int(i / 2.0) * .55))
+	return n
+
 func mult() -> float: return 1 + 2 * anger / 100
 func level() -> int: return mini(3, int(anger / 25))
 func mood() -> String: return "ON BREAK" if away > 0 else ["BORED", "BOTHERED", "CROSS", "FURIOUS"][level()]
