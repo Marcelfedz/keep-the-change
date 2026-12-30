@@ -15,6 +15,8 @@ var receipt_title: Label
 var receipt_note: Label
 var end_text: Label
 var view := Camera3D.new()
+var credits := Credits.new()
+var credits_button: Button
 
 func _ready() -> void:
 	layer = 5; dim.color = Color(.1, .09, .16, .5); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
@@ -34,7 +36,9 @@ func _ready() -> void:
 	button(pages.receipt, "NEXT WINDOW", Rect2(-170, 210, 340, 74), _start)
 	var e := paper("ending", Vector2(680, 720)); ink(e, "THE ORIGINAL FINE", 44, 22); ink(e, "It was at the bottom of the heap all along.", 23, 84, "body", Color("8a5a30")); ink(e, "OFFENCE", 22, 134); ink(e, "Parked in Gerald's spot.", 28, 160, "body"); ink(e, "SIGNED", 22, 212); ink(e, "Gerald", 58, 230, "title", Color("3f9a6a")); end_text = ink(e, "", 25, 330, "body")
 	ink(e, "NEW FINE", 22, 482); ink(e, "$10,000.00", 60, 502, "title", Color("c8453a")); ink(e, "One (1) dump truck. Indoors.", 25, 584, "body")
-	button(pages.ending, "PAY IT AGAIN", Rect2(-320, 276, 300, 70), func(): sure = true; _fresh()); button(pages.ending, "STAY HERE", Rect2(20, 276, 300, 70), _start)
+	button(pages.ending, "PAY IT AGAIN", Rect2(-330, 282, 210, 58), func(): sure = true; _fresh()); button(pages.ending, "STAY HERE", Rect2(120, 282, 210, 58), _start); button(pages.ending, "CREDITS", Rect2(-105, 276, 210, 70), show_page.bind("credits"))
+	credits.game = game; page("credits").add_child(credits); credits.finished.connect(func(): show_page("ending" if playing else "title"))
+	credits_button = button(t, "CREDITS", Rect2(-170, 302, 340, 52), show_page.bind("credits"))
 
 func page(n: String) -> Control:
 	var c := Control.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.visible = false; add_child(c); pages[n] = c; return c
@@ -68,7 +72,9 @@ func apply() -> void:
 
 func show_page(n: String) -> void:
 	sure = false; visible = n != ""; for k in pages: pages[k].visible = k == n
-	game.hud.visible = n == ""; game.player.frozen = visible; get_tree().paused = visible and n not in ["receipt", "ending"]
+	credits_button.visible = game.state.window > 3; credits.visible = false
+	if n == "credits": credits.start()
+	game.hud.visible = n == ""; game.player.frozen = visible; get_tree().paused = visible and n not in ["receipt", "ending", "credits"]
 	if game.shop.visible and visible: game.shop.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if visible else Input.MOUSE_MODE_CAPTURED
 	var any: bool = game.state.paid > 0 or game.state.carried > 0; resume.text = "RESUME" if playing else ("CONTINUE" if any else "PLAY"); fresh.text = "NEW GAME"; fresh.visible = any or playing
@@ -102,7 +108,8 @@ func _quit() -> void: game.saver.save(); get_tree().quit()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not e.is_action_pressed("ui_cancel"): return
-	if visible and pages.settings.visible: show_page("title")
+	if visible and pages.credits.visible: credits.stop()
+	elif visible and pages.settings.visible: show_page("title")
 	elif visible and playing: _start()
 	elif not visible: game.saver.save(); show_page("title")
 	get_viewport().set_input_as_handled()

@@ -385,3 +385,16 @@ func test_ship() -> void:
 	game.player.position = Vector3(sh.position.x, game.hill.height_at(sh.position.x, sh.position.z), sh.position.z); var top := 0.0; for i in 120: await get_tree().physics_frame; top = maxf(top, game.player.position.y)
 	check(top > 2, "the beam lifts you, %.1f m" % top); var before := s.paid; await frames(2400); check(s.paid - before > MotherShip.LOADS[0] * 2, "paid %d in 40 s" % (s.paid - before)); check(count() == State.ALL, "count")
 	s.levels.mothership = 3; game.refit(); check(sh.worn == 3, "dressed up"); before = s.paid; await frames(2400); check(s.paid - before > MotherShip.LOADS[2] * 2, "and %d at level 3" % (s.paid - before)); check(count() == State.ALL, "count again")
+
+## The credits: only those you hired, never the same, and a way out. With WIN=1 it takes pictures.
+func test_credits() -> void:
+	var s: State = game.state; var m: Menu = game.menu; var c: Credits = m.credits; m.playing = true; s.window = 4; s.facing = 3; s.seconds = 2900; s.melts = 41; for k in ["pigeon", "robot", "truck", "mothership"]: s.levels[k] = 1
+	s.levels.robot = 4; game.refit(); m.ending(); check(m.pages.ending.visible, "the original fine first"); await _still("creditz"); m.show_page("credits"); check(c.visible and not c.who().has("grandma") and c.who().has("robot"), "only those you hired"); var seen := {}
+	for i in 12: c.start(); seen[str(c.roll.get_children().map(func(q): return q.get_child(0).text))] = true
+	check(seen.size() == 12, "twelve times, twelve stories"); c.start(); await frames(4); var i := 0
+	for want in [560.0, -330.0, -1260.0, -2100.0]: c.y = want; await frames(50); await _still("credits%d" % i); i += 1
+	c.y = -99999; await frames(30); await _still("credits%d" % i); await frames(300); check(not c.visible and m.pages.ending.visible, "ends by itself"); m.show_page("credits"); await frames(5); c.stop(); check(m.pages.ending.visible, "ESC leaves"); m._start(); check(not m.visible, "and you can stay"); m.playing = false; m.show_page("title"); check(m.credits_button.visible, "also from the title")
+
+func _still(n: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	await frames(4); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://shots/%s.png" % n)
