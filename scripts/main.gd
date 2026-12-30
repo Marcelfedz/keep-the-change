@@ -54,6 +54,7 @@ func earn(p: float) -> void:
 	state.petty += p; gerald.since += p
 
 func _meltdown(bonus: int) -> void:
+	bonus = int(bonus * state.perk("manners"))
 	state.petty += bonus; state.melts += 1; hud.pop("MELTDOWN!", 110, Color("ff5a3a")); hud.pop("+%s petty points" % State.commas(bonus), 48, Color("ffcf4a"), Vector2(800, 480), 1.3)
 
 func buy(what: String) -> bool:
@@ -62,7 +63,7 @@ func buy(what: String) -> bool:
 
 ## Ringing pays a little, and more while he is hiding.
 func _rang() -> void:
-	var p := maxf(1, state.cap() * (.05 if gerald.away > 0 else .01)); state.petty += p; state.rings += 1; hud.pop("+%d" % p, 30, Color("ffcf4a"), Vector2(randf_range(700, 900), 520), .1)
+	var p := maxf(1, state.cap() * (.05 if gerald.away > 0 else .01)) * state.perk("bell"); state.petty += p; state.rings += 1; hud.pop("+%d" % p, 30, Color("ffcf4a"), Vector2(randf_range(700, 900), 520), .1)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11:
