@@ -94,6 +94,7 @@ func at_bell() -> bool:
 
 func hint() -> String:
 	var s: State = game.state
+	if game.lucky.aimed(): return "GRAB THE GOLDEN ONE!"
 	if at_bell(): return "Ring. Again. And again."
 	if aim() != Vector3.INF: return "Full! Go and pay" if s.carried >= s.cap() else ("Hold to grab" if s.carried == 0 else "")
 	if s.carried > 0 and at_truck(): return "Hold to load the truck" if game.truck.room() > 0 else "Truck is full! Press E" if game.truck.state == Truck.LOAD else ""
@@ -115,6 +116,7 @@ func _physics_process(dt: float) -> void:
 	if press and not emptying and at_bell():
 		if game.gerald.ring(): dip = 1; game.rang.emit()
 		return
+	if press and not emptying and not grabbing and game.lucky.aimed(): game.lucky.take(); grabbing = true; dip = 1; return
 	var at := aim() if press and not emptying else Vector3.INF
 	if at != Vector3.INF and not throwing:
 		grabbing = true

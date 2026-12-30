@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.11.0] - 2026-12-30
+
+- All one million pennies can now be paid: four windows, from morning to night, and the truth about the fine.
+- Golden penny: every minute or so one pops out of the heap. Triple points for 15 seconds, or a pile of points.
+- Economy rebalanced for about 90 purchases across the whole game instead of a few minutes.
+- Pennies left on the floor are swept back to the heap, quickly when it is nearly gone.
+- The screen shakes when it should.
+
 ## [0.10.0] - 2026-12-30
 
 - Supercart: electric, fast, and scoops pennies just by driving into the heap.

@@ -20,6 +20,11 @@ const SAY := {
 	"truck": ["There is a TRUCK. In my LOBBY. AGAIN.", "Sir. SIR. That is a load-bearing wall."],
 	"magnet": ["Pennies aren't even magnetic! HOW IS IT DOING THAT?", "Mind the lamps. MIND THE LAMPS!"],
 	"nephew": ["How old is the driver?!", "He can't see over the wheel. He CAN'T SEE OVER THE WHEEL."],
+	"win1": ["Window 1 is... done. I need to lie down. Inside myself."],
+	"win2": ["Window 2 is paid. My lunch is made of copper now."],
+	"win3": ["Window 3. The sun is going down. So am I."],
+	"win4": ["That was... the last one. It's over. It's... wait. Whose signature is that?"],
+	"frenzy": ["Why is that one GOLD?!", "Slow down! SLOW DOWN!"],
 	"side": ["That window is closed too!", "That one isn't even a window. It's decoration!"],
 }
 static var last := {}

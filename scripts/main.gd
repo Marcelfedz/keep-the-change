@@ -13,6 +13,10 @@ var coins := Coins.new()
 var hands := Hands.new()
 var crew := Crew.new()
 var truck := Truck.new()
+var lucky := Lucky.new()
+var income := 0.0  ## points a second, lately
+var shake := 0.0
+var _earned := 0.0
 var hud := Hud.new()
 var gerald := Gerald.new()
 var shop := Shop.new()
@@ -31,7 +35,7 @@ func _ready() -> void:
 	gerald.says.connect(hud.say); gerald.meltdown.connect(_meltdown); rang.connect(_rang)
 	coins.world = world; coins.hill = hill; coins.office = office; coins.hand = hands.hold_point; coins.paid.connect(_paid); add_child(coins)
 	player.world = world; player.hill = hill; player.position = Vector3(0, 0, 3.2); add_child(player)
-	hands.game = self; player.cam.add_child(hands); crew.game = self; add_child(crew); truck.game = self; add_child(truck); coins.truck = truck; coins.loaded.connect(func(n, _p): truck.put(n)); truck.tipped.connect(_tipped); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
+	hands.game = self; player.cam.add_child(hands); crew.game = self; add_child(crew); lucky.game = self; add_child(lucky); truck.game = self; add_child(truck); coins.truck = truck; coins.loaded.connect(func(n, _p): truck.put(n)); truck.tipped.connect(_tipped); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
 	saver.game = self; dev.game = self; add_child(dev); menu.game = self; menu.process_mode = Node.PROCESS_MODE_ALWAYS; sound.process_mode = Node.PROCESS_MODE_ALWAYS; add_child(menu); menu.apply()
 	if dev.active: menu.playing = not dev.args.has("page"); menu.show_page(str(dev.args.get("page", "")))
 	else:
@@ -40,26 +44,28 @@ func _ready() -> void:
 
 func _paid(n: int, at: Vector3) -> void:
 	state.paid += n; hud.kick = 1; earn(n * gerald.mult()); gerald.coins(n, at)
-	if state.window == 0 and state.paid >= State.GOALS[0]: _window_done()
+	while state.window < State.GOALS.size() and state.paid >= State.GOALS[state.window]: _window_done()
 
 func _window_done() -> void:
-	state.window = 1; hud.pop("PAID!", 170, Color("6fd28a"), Vector2(800, 400), 1.6); sound.play("meltdown"); gerald.speak("Window 1 is... done. I need to lie down. Inside myself.", true)
-	if not dev.active or dev.args.has("receipt"): get_tree().create_timer(2.6).timeout.connect(menu.receipt)
+	state.window += 1; var w := state.window; hud.pop("WINDOW %d PAID!" % w, 130, Color("6fd28a"), Vector2(800, 400), 1.8); sound.play("fanfare"); shake = 1; gerald.speak(Lines.SAY["win%d" % w][0], true); world.mood(w)
+	if not dev.active or dev.args.has("receipt"): get_tree().create_timer(2.8).timeout.connect(menu.receipt if w < 4 else menu.ending)
 
 ## After a purchase or a load.
-func refit() -> void: player.speed = 5.0 * state.perk("shoes") * State.TOOLS[state.tool].get("speed", 1.0); hands.equip(); truck.refit(); crew.refit()
+func refit() -> void: player.speed = 5.0 * state.perk("shoes") * State.TOOLS[state.tool].get("speed", 1.0); hands.equip(); world.mood(state.window, 0.0); truck.refit(); crew.refit()
 
-func _process(dt: float) -> void: state.seconds += dt
+func _process(dt: float) -> void:
+	if state.window < 4: state.seconds += dt
+	income = lerpf(income, _earned / maxf(dt, .001), 1 - exp(-dt * .25)); _earned = 0; shake = maxf(0, shake - dt * 1.8); player.cam.h_offset = randf_range(-.05, .05) * shake * shake; player.cam.v_offset = randf_range(-.05, .05) * shake * shake
 
 func earn(p: float) -> void:
-	p *= state.perk("spite")
-	state.petty += p; gerald.since += p
+	p *= state.perk("spite") * (3 if lucky.frenzy > 0 else 1)
+	_earned += p; state.petty += p; gerald.since += p
 
 func _meltdown(bonus: int) -> void:
 	bonus = int(bonus * state.perk("manners"))
-	state.petty += bonus; state.melts += 1; hud.pop("MELTDOWN!", 110, Color("ff5a3a")); hud.pop("+%s petty points" % State.commas(bonus), 48, Color("ffcf4a"), Vector2(800, 480), 1.3)
+	state.petty += bonus; state.melts += 1; shake = .8; hud.pop("MELTDOWN!", 110, Color("ff5a3a")); hud.pop("+%s petty points" % State.commas(bonus), 48, Color("ffcf4a"), Vector2(800, 480), 1.3)
 
-func _tipped(n: int) -> void: hud.pop("DELIVERED %s" % State.commas(n), 64, Color("6fd28a"), Vector2(800, 330), 1.2)
+func _tipped(n: int) -> void: shake = .7; hud.pop("DELIVERED %s" % State.commas(n), 64, Color("6fd28a"), Vector2(800, 330), 1.2)
 
 func buy(what: String) -> bool:
 	if not state.buy(what): return false

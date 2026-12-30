@@ -6,6 +6,9 @@ const Z0 := -3.0
 const Z1 := 22.0
 ## Solid boxes on the ground, as [min x, min z, max x, max z, height]. A sixth number marks the truck: it moves, and coins ignore it.
 var solids: Array[PackedFloat32Array] = []
+var env := Environment.new()
+var sun := DirectionalLight3D.new()
+var window_sign: Label3D
 var parts := {}
 var mats := {}
 
@@ -28,7 +31,7 @@ func _ready() -> void:
 	for x in [-7.5, -6.6, 6.6, 7.5]: put("cabinet", Vector3(x, 0, -9.0))
 	_lights()
 	sign_at("FINES", Vector3(0, 3.9, -2.47), 150, Color("fff3d6"))
-	sign_at("WINDOW 1", Vector3(0, 4.65, -2.95), 90, Color("3a3550"))
+	window_sign = sign_at("WINDOW 1", Vector3(0, 4.65, -2.95), 90, Color("3a3550"))
 	sign_at("PLEASE HAVE EXACT CHANGE", Vector3(5.05, 4.0, -2.95), 58, Color("3a3550"))
 	sign_at("NOW SERVING: YOU\nWAIT TIME: YES", Vector3(-5.05, 4.0, -2.95), 58, Color("3a3550"))
 	sign_at("HOW AM I DRIVING?", Vector3(0, 1.02, 20.9), 14, Color("c8453a"), PI)
@@ -93,13 +96,20 @@ func floor_at(p: Vector3) -> float:
 		if s.size() == 5 and p.x > s[0] and p.x < s[2] and p.z > s[1] and p.z < s[3] and p.y > s[4] - .25: y = maxf(y, s[4])
 	return y
 
+## You have been here for hours: morning, afternoon, sunset, night. Sun, sun strength, room, outside.
+const DAY := [["ffe6bd", .62, "cfd8f0", "bfe3f0"], ["ffd08a", .68, "e2d2cc", "ffd9a0"], ["ff9258", .66, "d2b0d4", "ff9e7a"], ["93a8ff", .42, "9a9ce0", "1c2050"], ["ffe6bd", .7, "dfe0f0", "bfe3f0"]]
+func mood(w: int, secs := 4.0) -> void:
+	window_sign.text = "WINDOW %d" % mini(4, w + 1); var d: Array = DAY[clampi(w, 0, 4)]
+	if secs <= 0: sun.light_color = Color(d[0]); sun.light_energy = d[1]; env.ambient_light_color = Color(d[2]); env.background_color = Color(d[3]); return
+	var t := create_tween().set_parallel(); t.tween_property(sun, "light_color", Color(d[0]), secs); t.tween_property(sun, "light_energy", d[1], secs); t.tween_property(env, "ambient_light_color", Color(d[2]), secs); t.tween_property(env, "background_color", Color(d[3]), secs)
+
 func _lights() -> void:
-	var e := Environment.new()
+	var e := env
 	e.background_mode = Environment.BG_COLOR; e.background_color = Color("bfe3f0")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("cfd8f0"); e.ambient_light_energy = .6
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var w := WorldEnvironment.new(); w.environment = e; add_child(w)
-	var s := DirectionalLight3D.new(); s.rotation_degrees = Vector3(-58, -28, 0); s.light_color = Color("ffe6bd"); s.light_energy = .62
+	var s := sun; s.rotation_degrees = Vector3(-58, -28, 0); s.light_color = Color("ffe6bd"); s.light_energy = .62
 	s.shadow_enabled = true; s.directional_shadow_max_distance = 34; s.shadow_blur = 1.6; s.shadow_opacity = .7; add_child(s)
 	(parts["hall"] as Mesh).custom_aabb = AABB()
 	for c in get_children():  # the ceiling would block the sun

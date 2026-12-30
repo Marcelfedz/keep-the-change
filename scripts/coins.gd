@@ -93,6 +93,7 @@ func _physics_process(dt: float) -> void:
 		age[i] += dt
 		if s == REST:
 			if worth[i] == 0 and age[i] > 2.5: _done(i)
+			elif age[i] > (40.0 if hill.total > 3000 else 5.0): _settle(i)  # somebody sweeps it back
 		elif s == SHOW: _show(i)
 		elif s == ROLL: _roll(i, dt)
 		elif s == SPIN: _spin(i)
