@@ -30,6 +30,7 @@ func _ready() -> void:
 	game.lucky.popped.connect(func(at: Vector3): spot("lucky", at, -8, 1.3))
 	game.lucky.taken.connect(func(w: String): play("lucky", 0); if w == "frenzy": game.gerald.speak(Lines.pick("frenzy"), true))
 	game.truck.sent.connect(func(): spot("horn", game.truck.position, 2); spot("engine", game.truck.position, 2))
+	game.overtime.started.connect(func(): play("overtime", -1))
 	game.truck.crashed.connect(func(at: Vector3): spot("crash", at, 6); play("crash", -9, .8))
 	game.truck.fitted.connect(func(at: Vector3): spot("fit", at, 2))
 	game.truck.beeped.connect(func(): spot("reverse", game.truck.position, -4))
@@ -73,4 +74,4 @@ func _process(dt: float) -> void:
 	for h in game.crew.staff:
 		if h.kind == "alien" and h.state == Crew.GRAB and h.t < .1: spot("beam", h.node.position, -6, randf_range(.9, 1.1), .3)
 		elif h.kind == "pigeon" and randf() < dt * .04: spot("coo", h.node.position, -8, randf_range(.9, 1.2), .5)
-	music.pitch_scale = lerpf(music.pitch_scale, 1 + g.anger * .0014 + (.18 if game.lucky.frenzy > 0 else 0.0), dt * 2)
+	music.pitch_scale = lerpf(music.pitch_scale, 1 + g.anger * .0014 + (.18 if game.lucky.frenzy > 0 else 0.0) + (.1 if game.overtime.on() else 0.0), dt * 2)

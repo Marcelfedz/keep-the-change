@@ -47,7 +47,7 @@ func refit() -> void:
 	for k in KINDS:
 		var mine := staff.filter(func(h: Helper): return h.kind == k); var want: int = game.state.levels.get(k, 0)
 		for i in range(mine.size(), want): _hire(k, i)
-		for i in range(want, mine.size()): var h: Helper = mine[i]; game.hill.add(Vector3(0, 0, 13), h.has); h.node.queue_free(); staff.erase(h)
+		for i in range(want, mine.size()): var h: Helper = mine[i]; game.overtime.tags.erase(h); game.hill.add(Vector3(0, 0, 13), h.has); h.node.queue_free(); staff.erase(h)
 
 ## The building turned: they walk to the new window from where they were.
 func turn() -> void:
@@ -79,7 +79,7 @@ func _physics_process(dt: float) -> void:
 	if _clock > 1: rate = lerpf(rate, _count / _clock, .25); _count = 0; _clock = 0
 	for h in staff:
 		if h.lane > 3.9 and h.lane < 6.6 and game.truck.owned() and not h.info.has("fly"): h.lane = 7.0
-		_work(h, dt)
+		for i in (2 if game.overtime.on() else 1): _work(h, dt)
 
 func _work(h: Helper, dt: float) -> void:
 	h.t += dt; var p := h.node.position; var goal := p; var flies: bool = h.info.has("fly")
