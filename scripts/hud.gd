@@ -20,6 +20,11 @@ var speech := Label.new()
 var said := 9.0
 var tab := Label.new()
 var goal := Label.new()
+var goal_left := Label.new()
+var goal_bar := ProgressBar.new()
+var goal_fill: StyleBoxFlat
+var goal_shown := 0.0
+var told := {}
 var frenzy := Label.new()
 var cargo := ProgressBar.new()
 var cargo_text := Label.new()
@@ -48,17 +53,18 @@ func place(c: Control, preset: int, r: Rect2) -> void:
 func _ready() -> void:
 	var plate := Panel.new(); plate.add_theme_stylebox_override("panel", box(Color(INK, .82), 22, 5, PAPER)); plate.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(plate, Control.PRESET_CENTER_TOP, Rect2(-225, 14, 450, 88))
 	place(text(fine, 64), Control.PRESET_CENTER_TOP, Rect2(-400, 18, 800, 80)); fine.pivot_offset = Vector2(400, 40)
-	place(text(goal, 22, "body"), Control.PRESET_CENTER_TOP, Rect2(-300, 106, 600, 32))
+	goal_fill = box(Color("45b36b"), 14, 5, Color(0, 0, 0, 0)); goal_bar.show_percentage = false; goal_bar.max_value = 1; goal_bar.step = 0; goal_bar.add_theme_stylebox_override("background", box(Color(INK, .88), 18, 5, PAPER)); goal_bar.add_theme_stylebox_override("fill", goal_fill); place(goal_bar, Control.PRESET_CENTER_TOP, Rect2(-330, 108, 660, 52)); goal_bar.pivot_offset = Vector2(330, 26)
+	place(text(goal, 27), Control.PRESET_CENTER_TOP, Rect2(-308, 114, 330, 40)); goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; place(text(goal_left, 27, "title", Color("ffcf4a")), Control.PRESET_CENTER_TOP, Rect2(-90, 114, 398, 40)); goal_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var a := Panel.new(); a.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); a.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(a, Control.PRESET_TOP_LEFT, Rect2(24, 18, 270, 86))
 	place(text(points, 40, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(24, 18, 270, 54)); var pl := text(Label.new(), 18, "body"); pl.text = "PETTY POINTS"; place(pl, Control.PRESET_TOP_LEFT, Rect2(24, 68, 270, 28))
 	var b := Panel.new(); b.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(b, Control.PRESET_TOP_RIGHT, Rect2(-354, 18, 330, 86))
 	place(text(mood, 17), Control.PRESET_TOP_RIGHT, Rect2(-340, 22, 220, 34)); place(text(mult, 34, "title", Color("ffcf4a")), Control.PRESET_TOP_RIGHT, Rect2(-124, 18, 96, 48))
 	place(text(tab, 24, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(24, 110, 270, 40))
-	place(text(frenzy, 44, "title", Color("ffcf4a")), Control.PRESET_CENTER_TOP, Rect2(-300, 196, 600, 60)); frenzy.pivot_offset = Vector2(300, 30)
+	place(text(frenzy, 44, "title", Color("ffcf4a")), Control.PRESET_CENTER_TOP, Rect2(-300, 236, 600, 60)); frenzy.pivot_offset = Vector2(300, 30)
 	white.color = Color(.85, .97, 1, 0); white.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(white); white.set_anchors_preset(Control.PRESET_FULL_RECT)
-	extra_fill = box(Color("3a9fd0"), 9, 3, Color(0, 0, 0, 0)); extra.show_percentage = false; extra.max_value = 1; extra.step = 0; extra.add_theme_stylebox_override("background", box(Color(INK, .82), 12, 3)); extra.add_theme_stylebox_override("fill", extra_fill); place(extra, Control.PRESET_CENTER_TOP, Rect2(-150, 162, 300, 30)); extra.pivot_offset = Vector2(150, 15); place(text(extra_text, 16), Control.PRESET_CENTER_TOP, Rect2(-150, 164, 300, 26))
+	extra_fill = box(Color("3a9fd0"), 9, 3, Color(0, 0, 0, 0)); extra.show_percentage = false; extra.max_value = 1; extra.step = 0; extra.add_theme_stylebox_override("background", box(Color(INK, .82), 12, 3)); extra.add_theme_stylebox_override("fill", extra_fill); place(extra, Control.PRESET_CENTER_TOP, Rect2(-150, 198, 300, 30)); extra.pivot_offset = Vector2(150, 15); place(text(extra_text, 16), Control.PRESET_CENTER_TOP, Rect2(-150, 200, 300, 26))
 	cargo.show_percentage = false; cargo.add_theme_stylebox_override("background", box(Color(INK, .82), 14, 4)); cargo.add_theme_stylebox_override("fill", box(Color("c8453a"), 12, 4, Color(0, 0, 0, 0))); place(cargo, Control.PRESET_TOP_RIGHT, Rect2(-354, 114, 330, 40)); place(text(cargo_text, 19), Control.PRESET_TOP_RIGHT, Rect2(-354, 114, 330, 40))
-	place(text(rate, 20, "body"), Control.PRESET_CENTER_TOP, Rect2(-300, 132, 600, 28))
+	place(text(rate, 20, "body"), Control.PRESET_CENTER_TOP, Rect2(-300, 166, 600, 28))
 	fill = box(PAPER, 9); meter.show_percentage = false; meter.add_theme_stylebox_override("background", box(Color(0, 0, 0, .45), 9)); meter.add_theme_stylebox_override("fill", fill); place(meter, Control.PRESET_TOP_RIGHT, Rect2(-338, 66, 298, 22))
 	var sb := box(PAPER, 18, 4); sb.set_content_margin_all(16); bubble.add_theme_stylebox_override("panel", sb); bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bubble)
 	speech.add_theme_font_override("font", load("res://ui/body.woff2")); speech.add_theme_font_size_override("font_size", 28); speech.add_theme_color_override("font_color", INK); speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; speech.custom_minimum_size.x = 380; speech.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bubble.add_child(speech)
@@ -90,7 +96,7 @@ func say(words: String) -> void:
 func _speech(dt: float) -> void:
 	said += dt; speech.visible_characters = int(said * 45); var cam: Camera3D = game.player.cam; var at: Vector3 = game.gerald.global_position + Vector3(.62, 2.75, 0)
 	bubble.visible = said < 1.6 + speech.text.length() * .045 and not cam.is_position_behind(at)
-	if bubble.visible: var v := get_viewport().get_visible_rect().size; bubble.position = (cam.unproject_position(at) - Vector2(0, bubble.size.y * .8)).clamp(Vector2(20, 175), v - bubble.size - Vector2(20, 120))
+	if bubble.visible: var v := get_viewport().get_visible_rect().size; bubble.position = (cam.unproject_position(at) - Vector2(0, bubble.size.y * .8)).clamp(Vector2(20, 240), v - bubble.size - Vector2(20, 120))
 
 ## Points at the next window, from wherever you are looking.
 func _way() -> void:
@@ -100,6 +106,16 @@ func _way() -> void:
 	var x := cam.unproject_position(Vector3(0, 3.2, -3)).x if ahead else (v.x - 250.0 if at.x > 0 else 250.0)
 	way.text = "WINDOW %d" % (game.state.facing + 1) if ahead else "WINDOW %d  >>" % (game.state.facing + 1) if at.x > 0 else "<<  WINDOW %d" % (game.state.facing + 1); way.position = Vector2(clampf(x, 250, v.x - 250) - 210, 250 + 10 * sin(Time.get_ticks_msec() * .008))
 
+## How much of this window is paid, large enough to be read while you throw.
+func _goal(dt: float, s: State) -> void:
+	var moving: bool = game.arrived >= 0 and game.world.shut; var k: float = 1.0 if s.window > 3 or s.window > s.facing else s.here() / float(s.need()); goal_shown = k if k < goal_shown - .2 else lerpf(goal_shown, k, 1 - exp(-dt * 8)); goal_bar.value = goal_shown
+	goal.text = "PAID IN FULL" if s.window > 3 else "GO TO WINDOW %d" % (s.facing + 1) if moving else "WINDOW %d" % (s.facing + 1); goal_left.text = "" if s.window > 3 or moving else "PAID!" if s.window > s.facing else "%s TO GO" % State.commas(State.GOALS[s.facing] - s.paid)
+	goal_fill.bg_color = Color("45b36b").lerp(Color("ffb52e"), smoothstep(.8, 1, k)); goal_bar.scale = Vector2.ONE * (1 + kick * .025); var key := s.facing * 2 + (1 if k >= .9 else 0)
+	if k >= .5 and k < 1 and not told.has(key):
+		told[key] = true; if said_first: pop("NEARLY THERE!" if k >= .9 else "HALFWAY THROUGH WINDOW %d" % (s.facing + 1), 62, Color("6fd28a"), Vector2(800, 330), 1.1)
+	said_first = true
+var said_first := false  ## not when a saved game starts past the middle
+
 func _process(dt: float) -> void:
 	_way(); _gains(dt)
 	var s: State = game.state; var g: Gerald = game.gerald
@@ -108,7 +124,7 @@ func _process(dt: float) -> void:
 	var tr: Truck = game.truck; cargo.visible = tr.owned(); cargo_text.visible = cargo.visible; cargo.max_value = tr.cap(); cargo.value = s.in_truck
 	if cargo.visible: cargo_text.text = "CHANGING WINDOWS..." if tr.state == Truck.MOVE else "COMING THROUGH!" if tr.state == Truck.CRASH else "DELIVERING..." if tr.state != Truck.LOAD else "[E] SEND THE TRUCK!" if s.in_truck >= tr.cap() else "TRUCK %s / %s" % [State.commas(s.in_truck), State.commas(tr.cap())]; cargo.modulate = Color.WHITE.lerp(Color(1.5, 1.3, .8), .5 + .5 * sin(Time.get_ticks_msec() * .01)) if s.in_truck >= tr.cap() else Color.WHITE
 	rate.text = "Crew: %s a second" % State.num(game.crew.rate) if game.crew.staff.size() else ""
-	goal.text = "Go to Window %d!" % (s.window + 1) if game.arrived >= 0 and game.world.shut else "Window %d: %s to go" % [s.window + 1, State.commas(State.GOALS[s.window] - s.paid)] if s.window < 4 else "PAID IN FULL"
+	_goal(dt, s)
 	var ov: Overtime = game.overtime; extra.value = ov.left / Overtime.LAST if ov.on() else ov.part(); extra_text.text = "CREW x2!  %d" % ceili(ov.left) if ov.on() else "OVERTIME IN %s" % State.commas(maxi(0, ov.goal - s.paid)); extra_fill.bg_color = Color("6fe0ff") if ov.on() else Color("3a9fd0"); extra.scale = Vector2.ONE * (1 + .04 * sin(Time.get_ticks_msec() * .02) if ov.on() else 1.0); extra.visible = s.window < 4; extra_text.visible = extra.visible
 	var fr: float = game.lucky.frenzy; frenzy.text = "FRENZY x3   %d" % ceili(fr) if fr > 0 else ""; frenzy.scale = Vector2.ONE * (1 + .05 * sin(Time.get_ticks_msec() * .02))
 	meter.value = g.anger; mood.text = "%s: %s" % [g.rig.name.trim_prefix("THE "), g.mood()]; mult.text = "" if g.away > 0 else "x%.1f" % g.mult(); fill.bg_color = Color("6fb27a").lerp(Color("f0b03c"), minf(1, g.anger / 50)).lerp(Color("e0402f"), maxf(0, g.anger / 50 - 1))
