@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.19.0] - 2026-12-30
+
+- What is left of the window is now a wide bar under the fine, with large numbers, and turns gold near the end.
+- A shout half way and near the end of each window.
+
 ## [0.18.0] - 2026-12-30
 
 - At most two of each helper. From level 3 nobody else joins: those two carry more and wear something new each time, from flying goggles to solid gold. Between them they carry what the whole crowd used to, so the pace is the same. Old saves keep their levels.
