@@ -49,6 +49,11 @@ func refit() -> void:
 		for i in range(mine.size(), want): _hire(k, i)
 		for i in range(want, mine.size()): var h: Helper = mine[i]; game.hill.add(Vector3(0, 0, 13), h.has); h.node.queue_free(); staff.erase(h)
 
+## The building turned: they walk to the new window from where they were.
+func turn() -> void:
+	for h in staff: h.node.position = World.turned(h.node.position); h.node.rotation.y -= PI / 2; h.spot = Vector3.INF; h.t = 0; if h.beam: h.beam.visible = false
+	for h in staff: if h.state != GO: h.state = CARRY if h.has > 0 else GO
+
 func _mesh(part: String, to: Node3D, p := Vector3.ZERO) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = game.world.parts[part]; m.position = p; to.add_child(m); return m
 
@@ -99,7 +104,7 @@ func _work(h: Helper, dt: float) -> void:
 			elif _step(h, goal, dt, .25): h.state = THROW; h.t = 0
 		THROW:
 			h.speed = 0; h.node.rotation.y = lerp_angle(h.node.rotation.y, PI, 1 - exp(-dt * 14))
-			if h.t > .22: _throw(h); h.state = GO; h.t = 0; h.spot = Vector3.INF
+			if h.t > .22 and game.world.side < .5: _throw(h); h.state = GO; h.t = 0; h.spot = Vector3.INF
 	_pose(h, dt)
 
 func _find(h: Helper) -> Vector3:

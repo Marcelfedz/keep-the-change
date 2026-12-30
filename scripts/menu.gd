@@ -87,12 +87,12 @@ func _fresh() -> void:
 
 func _start() -> void:
 	var first := not playing; playing = true; show_page("")
-	if first: game.gerald.speak(Lines.pick("hello") if game.state.paid == 0 else Lines.pick("back"), true)
+	if first: game.gerald.speak(Lines.pick("hello") if game.state.paid == 0 else Lines.say("back", game.state.facing), true)
 
 func receipt() -> void:
 	var s: State = game.state
 	var sale: Array = State.TOOLS.filter(func(t): return t.get("win", 0) == s.window).map(func(t): return t.name) + State.ITEMS.values().filter(func(t): return t.get("win", 0) == s.window).map(func(t): return t.name)
-	receipt_title.text = "WINDOW %d" % s.window; receipt_note.text = "Now on sale:\n" + " · ".join(sale) if sale.size() else "One window left.\nGerald has seen things."
+	receipt_title.text = "WINDOW %d" % s.window; receipt_note.text = "The rest is payable at Window %d,\n%s. On your left.\n" % [s.window + 1, World.DEPT[mini(s.window, 3)].capitalize()] + "Now on sale: " + " · ".join(sale) if sale.size() else "One window left."
 	receipt_text.text = "Time wasted: %d min %02d s\nPennies: %s\nMeltdowns: %d\nCoins to the face: %s\nBell rings: %s" % [int(s.seconds / 60), int(s.seconds) % 60, State.commas(s.paid), s.melts, State.commas(s.bonks), State.commas(s.rings)]; show_page("receipt")
 
 func ending() -> void:

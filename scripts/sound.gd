@@ -64,7 +64,7 @@ func _paid(_n: int, _at: Vector3) -> void:
 
 func _process(dt: float) -> void:
 	streak_t -= dt; talk -= dt; talk_t -= dt; var g: Gerald = game.gerald; var p: Player = game.player
-	if talk > 0 and talk_t <= 0: talk_t = randf_range(.08, .13); spot("talk", g.position + Vector3(0, 3, 0), -2 + g.anger * .05, 1 + g.anger * .0045 + randf_range(-.06, .06))
+	if talk > 0 and talk_t <= 0: talk_t = randf_range(.08, .13); spot("talk", g.position + Vector3(0, 3, 0), -2 + g.anger * .05, g.rig.voice * (1 + g.anger * .0045 + randf_range(-.06, .06)))
 	if p.on_floor: stride += Vector2(p.vel.x, p.vel.z).length() * dt
 	if stride > 1.9: stride = 0; play("crunch" if game.hill.height_at(p.position.x, p.position.z) > .05 else "step", -9, randf_range(.92, 1.08))
 	if game.truck.state == Truck.TIP and game.state.in_truck > 0: spot("pour", Vector3(5, 2, -3), 0, randf_range(.9, 1.1), .35)

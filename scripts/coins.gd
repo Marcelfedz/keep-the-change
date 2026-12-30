@@ -61,6 +61,16 @@ func _done(i: int) -> void: state[i] = FREE; worth[i] = 0; free.append(i); _hide
 func clear() -> void:
 	for i in MAX: if state[i] != FREE: _done(i)
 
+## The building turns: what is already in the office stays there, the rest comes along.
+func turn() -> void:
+	for i in MAX:
+		if state[i] == FREE: continue
+		if state[i] == SHOW: _done(i)
+		elif state[i] == PAID: _settle(i)
+		else:
+			pos[i] = World.turned(pos[i]); vel[i] = Vector3(-vel[i].z, vel[i].y, vel[i].x)
+			if state[i] == REST: mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 1.7), pos[i]))
+
 ## Unpaid pennies that are neither in a heap nor in your paws.
 func loose() -> int:
 	var n := 0
@@ -147,8 +157,8 @@ func _fly(i: int, dt: float) -> void:
 func _roll(i: int, dt: float) -> void:
 	var v := vel[i]; var sp := v.length(); var d := v / maxf(sp, .001)
 	v = (d * maxf(0, sp - 1.7 * dt)).rotated(Vector3.UP, (.9 if i % 2 else -.9) * dt / maxf(.35, sp * .4)); var q := pos[i] + v * dt; var g := world.floor_at(q + Vector3(0, .02, 0))
-	if absf(q.x) > 8.9: v.x = -v.x * .5; q.x = signf(q.x) * 8.9
-	if q.z < -2.9 or q.z > 21.8: v.z = -v.z * .5; q.z = clampf(q.z, -2.9, 21.8)
+	if absf(q.x) > World.X - .1: v.x = -v.x * .5; q.x = signf(q.x) * (World.X - .1)
+	if q.z < -2.9 or q.z > World.Z1 - .2: v.z = -v.z * .5; q.z = clampf(q.z, -2.9, World.Z1 - .2)
 	if world.blocked(q): v = -v * .5; q = pos[i]
 	if hill.inside(q) and hill.height_at(q.x, q.z) > .02: pos[i] = q; _settle(i); return
 	q.y = lerpf(q.y, g + .078, .4); pos[i] = q; vel[i] = v
@@ -165,8 +175,8 @@ func _spin(i: int) -> void:
 ## Hall walls, and the holes in the wall that lead to Gerald.
 func _walls(i: int, p: Vector3, q: Vector3, v: Vector3) -> Vector3:
 	if q.z < -3 and p.z >= -3:
-		if World.opening(q) and (gerald.closed < .5 or absf(q.x) > 1.9): state[i] = PAID; hits[i] = 0; paid.emit(worth[i], q); return q
+		if World.opening(q) and (gerald.closed < .5 if absf(q.x) < 1.9 else world.side < .5): state[i] = PAID; hits[i] = 0; paid.emit(worth[i], q); return q
 		vel[i] = Vector3(v.x * .5, v.y * .5, -v.z * .35); landed.emit(p, v.length()); return p
-	if absf(q.x) > 8.9: vel[i] = Vector3(-v.x * .4, v.y, v.z); return p
-	if q.z > 21.8: vel[i] = Vector3(v.x, v.y, -v.z * .4); return p
+	if absf(q.x) > World.X - .1: vel[i] = Vector3(-v.x * .4, v.y, v.z); return p
+	if q.z > World.Z1 - .2: vel[i] = Vector3(v.x, v.y, -v.z * .4); return p
 	return q

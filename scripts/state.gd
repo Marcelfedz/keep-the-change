@@ -3,8 +3,9 @@ class_name State extends RefCounted
 
 const ALL := 1_000_000
 const GOALS := [50_000, 200_000, 500_000, 1_000_000]  ## pennies paid when each window is done
-const KEEP := ["paid", "carried", "petty", "tool", "levels", "window", "in_truck", "seconds", "melts", "bonks", "rings"]
+const KEEP := ["paid", "carried", "petty", "tool", "levels", "window", "facing", "in_truck", "seconds", "melts", "bonks", "rings"]
 var window := 0       ## windows finished
+var facing := 0       ## window you are being served at
 var seconds := 0.0
 var melts := 0
 var bonks := 0
@@ -82,6 +83,8 @@ func stat(k: String) -> String:
 
 static func num(v: float) -> String: return "%.1f" % v if v < 10 else commas(int(v))
 
+## Pennies that have gone into the office you are paying at.
+func here() -> int: return paid - (GOALS[facing - 1] if facing > 0 else 0)
 func fine() -> int: return ALL - paid
 func cap() -> int: return int(TOOLS[tool].cap * perk("pockets"))
 func grab() -> int: return ceili(TOOLS[tool].grab * perk("paws"))

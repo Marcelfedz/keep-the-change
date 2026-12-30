@@ -5,7 +5,7 @@ signal sent
 signal tipped(worth: int)
 signal beeped
 signal clanked(at: Vector3)
-enum { AWAY, LOAD, BACK, TIP, HOME }
+enum { AWAY, LOAD, BACK, TIP, HOME, MOVE }
 const X := 5.1
 const PARK := 2.2
 const DOCK := -1.25
@@ -63,6 +63,17 @@ func refit() -> void:
 	if not owned(): state = AWAY; visible = false
 	trolley.visible = owned() and game.state.levels.magnet > 0
 
+## The building turned: from its old place it drives round the heap to the new window. The load stays on.
+func turn() -> void:
+	trolley.position = World.turned(trolley.position); spot = Vector3.INF; if m_state == 1: m_state = 0
+	if state != AWAY: state = MOVE; t = 0; beep = 0; sent.emit()
+
+## Along a circle round the heap, sliding into place at the end.
+func _drive(dt: float) -> void:
+	tip = maxf(0, tip - dt * 2.2); var k := clampf(t / 5.0, 0, 1); var e := k * k * (3 - 2 * k); var r := Vector3(X, 0, PARK) - World.MID; var a := (e - 1) * PI / 2; var p := Basis(Vector3.UP, a) * r; var along := p.cross(Vector3.UP); var in_out := smoothstep(0, .18, k) * (1 - smoothstep(.8, 1, k))
+	z = PARK; rotation.y = lerp_angle(a * (1 - smoothstep(.5, 1, k)), atan2(along.x, along.z), in_out); position = World.MID + p; for w in tyres: w.rotation.x += dt * 9 * sin(k * PI)
+	if k >= 1: state = LOAD; t = 0; rotation.y = 0; clanked.emit(position); bounce = 1
+
 ## Does a coin moving from p to q fall into the bed?
 func catches(p: Vector3, q: Vector3) -> bool:
 	return state == LOAD and q.y < p.y and q.y < TOP + .1 and q.y > .7 and absf(q.x - X) < 1.0 and q.z > z - 1.3 and q.z < z + 1.25 and game.state.in_truck < cap()
@@ -92,12 +103,14 @@ func _physics_process(dt: float) -> void:
 				z = move_toward(z, DOCK, dt * 3.4 * v * clampf(absf(z - DOCK) + .25, .25, 1))
 				if beep <= 0: beep = .42 / v; beeped.emit()
 			if absf(z - DOCK) < .03: state = TIP; t = 0; lost = 0; pouring = game.state.in_truck; clanked.emit(global_position); bounce = 1
+		MOVE: _drive(dt)
 		TIP:
 			tip = minf(1, tip + dt * 1.6 * v)
-			if tip > .55: _pour(dt, v)
+			if tip > .55 and not game.world.shut: _pour(dt, v)
 			if game.state.in_truck == 0 and tip >= 1: tipped.emit(pouring); state = HOME; t = 0
 	if absf(z - before) > 0: for w in tyres: w.rotation.x += (z - before) / .42
-	position = Vector3(X, 0, z); solid[0] = X - 1.05; solid[1] = z - 1.6; solid[2] = X + 1.05; solid[3] = z + 2.75
+	if state == MOVE: solid[0] = position.x - 1.7; solid[1] = position.z - 1.7; solid[2] = position.x + 1.7; solid[3] = position.z + 1.7
+	else: position = Vector3(X, 0, z); solid[0] = X - 1.05; solid[1] = z - 1.6; solid[2] = X + 1.05; solid[3] = z + 2.75
 	if not game.world.solids.has(solid): game.world.solids = game.world.solids.filter(func(s): return s.size() < 6) + ([solid.duplicate()] as Array[PackedFloat32Array])
 	if trolley.visible: _swing(dt)
 

@@ -24,6 +24,7 @@ var frenzy := Label.new()
 var cargo := ProgressBar.new()
 var cargo_text := Label.new()
 var rate := Label.new()
+var way := Label.new()
 const INK := Color("2c2a3a")
 const PAPER := Color("fff3d6")
 
@@ -55,6 +56,7 @@ func _ready() -> void:
 	load_bar.show_percentage = false; load_bar.add_theme_stylebox_override("background", box(Color(INK, .75), 14, 4)); load_bar.add_theme_stylebox_override("fill", box(Color("e08a48"), 12, 4, Color(0, 0, 0, 0)))
 	place(load_bar, Control.PRESET_CENTER_BOTTOM, Rect2(-150, -64, 300, 36)); place(text(load_text, 26), Control.PRESET_CENTER_BOTTOM, Rect2(-150, -66, 300, 38))
 	place(text(hint, 26, "body"), Control.PRESET_CENTER, Rect2(-400, 44, 800, 40))
+	place(text(way, 40, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(0, 0, 420, 60)); way.pivot_offset = Vector2(210, 30)
 	dot.add_theme_stylebox_override("panel", box(PAPER, 6, 2)); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(dot, Control.PRESET_CENTER, Rect2(-5, -5, 10, 10))
 
 ## Words that jump out of the screen and fade.
@@ -70,16 +72,25 @@ func _speech(dt: float) -> void:
 	bubble.visible = said < 1.6 + speech.text.length() * .045 and not cam.is_position_behind(at)
 	if bubble.visible: var v := get_viewport().get_visible_rect().size; bubble.position = (cam.unproject_position(at) - Vector2(0, bubble.size.y * .8)).clamp(Vector2(20, 175), v - bubble.size - Vector2(20, 120))
 
+## Points at the next window, from wherever you are looking.
+func _way() -> void:
+	way.visible = game.arrived >= 0
+	if not way.visible: return
+	var cam: Camera3D = game.player.cam; var at := cam.to_local(Vector3(0, 3.2, -3)); var v := get_viewport().get_visible_rect().size; var ahead := at.z < -.5 and absf(at.x / at.z) < 1.1
+	var x := cam.unproject_position(Vector3(0, 3.2, -3)).x if ahead else (v.x - 250.0 if at.x > 0 else 250.0)
+	way.text = "WINDOW %d" % (game.state.facing + 1) if ahead else "WINDOW %d  >>" % (game.state.facing + 1) if at.x > 0 else "<<  WINDOW %d" % (game.state.facing + 1); way.position = Vector2(clampf(x, 250, v.x - 250) - 210, 250 + 10 * sin(Time.get_ticks_msec() * .008))
+
 func _process(dt: float) -> void:
+	_way()
 	var s: State = game.state; var g: Gerald = game.gerald
 	_speech(dt); points_shown = lerpf(points_shown, s.petty, 1 - exp(-dt * 12)); points.text = State.commas(int(round(points_shown)))
 	var ready_now: bool = game.shop.anything(); tab.visible = not game.shop.visible and (ready_now or s.petty > 0); tab.text = "[TAB] Buy something!" if ready_now else "[TAB] Upgrades"; tab.modulate.a = .8 + .2 * sin(Time.get_ticks_msec() * .008) if ready_now else .55
 	var tr: Truck = game.truck; cargo.visible = tr.owned(); cargo_text.visible = cargo.visible; cargo.max_value = tr.cap(); cargo.value = s.in_truck
-	if cargo.visible: cargo_text.text = "DELIVERING..." if tr.state != Truck.LOAD else "[E] SEND THE TRUCK!" if s.in_truck >= tr.cap() else "TRUCK %s / %s" % [State.commas(s.in_truck), State.commas(tr.cap())]; cargo.modulate = Color.WHITE.lerp(Color(1.5, 1.3, .8), .5 + .5 * sin(Time.get_ticks_msec() * .01)) if s.in_truck >= tr.cap() else Color.WHITE
+	if cargo.visible: cargo_text.text = "CHANGING WINDOWS..." if tr.state == Truck.MOVE else "DELIVERING..." if tr.state != Truck.LOAD else "[E] SEND THE TRUCK!" if s.in_truck >= tr.cap() else "TRUCK %s / %s" % [State.commas(s.in_truck), State.commas(tr.cap())]; cargo.modulate = Color.WHITE.lerp(Color(1.5, 1.3, .8), .5 + .5 * sin(Time.get_ticks_msec() * .01)) if s.in_truck >= tr.cap() else Color.WHITE
 	rate.text = "Crew: %s a second" % State.num(game.crew.rate) if game.crew.staff.size() else ""
-	goal.text = "Window %d: %s to go" % [s.window + 1, State.commas(State.GOALS[s.window] - s.paid)] if s.window < 4 else "PAID IN FULL"
+	goal.text = "Go to Window %d!" % (s.window + 1) if game.arrived >= 0 and game.world.shut else "Window %d: %s to go" % [s.window + 1, State.commas(State.GOALS[s.window] - s.paid)] if s.window < 4 else "PAID IN FULL"
 	var fr: float = game.lucky.frenzy; frenzy.text = "FRENZY x3   %d" % ceili(fr) if fr > 0 else ""; frenzy.scale = Vector2.ONE * (1 + .05 * sin(Time.get_ticks_msec() * .02))
-	meter.value = g.anger; mood.text = "GERALD: " + g.mood(); mult.text = "" if g.away > 0 else "x%.1f" % g.mult(); fill.bg_color = Color("6fb27a").lerp(Color("f0b03c"), minf(1, g.anger / 50)).lerp(Color("e0402f"), maxf(0, g.anger / 50 - 1))
+	meter.value = g.anger; mood.text = "%s: %s" % [g.rig.name.trim_prefix("THE "), g.mood()]; mult.text = "" if g.away > 0 else "x%.1f" % g.mult(); fill.bg_color = Color("6fb27a").lerp(Color("f0b03c"), minf(1, g.anger / 50)).lerp(Color("e0402f"), maxf(0, g.anger / 50 - 1))
 	shown = lerpf(shown, s.fine(), 1 - exp(-dt * 14))
 	if absf(shown - s.fine()) < 1: shown = s.fine()
 	fine.text = State.dollars(int(round(shown))); kick = maxf(0, kick - dt * 5); fine.scale = Vector2.ONE * (1 + kick * .12)

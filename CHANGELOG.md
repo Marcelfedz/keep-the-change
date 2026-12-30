@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.12.0] - 2026-12-30
+
+- Each window is now on a different wall of the building, with its own office, colours and signs. When one is paid its shutters close for good and you walk to the next.
+- Three new clerks: Brenda the ostrich (Complaints), Kevin the octopus (Accounts) and the Director, a hamster in a very large chair. Each has their own lines, voice and way of hiding.
+- Your crew, the truck and the magnet follow you to the new window.
+- Bigger hall. Old saves still load.
+
 ## [0.11.0] - 2026-12-30
 
 - All one million pennies can now be paid: four windows, from morning to night, and the truth about the fine.
