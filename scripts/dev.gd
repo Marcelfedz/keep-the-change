@@ -318,3 +318,38 @@ func test_overtime() -> void:
 func test_old() -> void:
 	var v: Saver = game.saver; v.path = "user://test_old.json"; check(v.restore(), "loads"); game.refit(); var s: State = game.state
 	check(count() == State.ALL, "count"); check(s.facing == s.window, "at window %d" % (s.facing + 1)); check(game.gerald.who == s.facing and game.world.facing == s.facing, "with %s" % game.gerald.rig.name); check(game.office.total == s.here(), "%d in the office" % game.office.total); check(not game.truck.owned() or game.truck.state == Truck.LOAD, "truck parked"); print("[test] paid %d, tool %s, highest %.2f m" % [s.paid, State.TOOLS[s.tool].name, Array(game.hill.h).max()]); await frames(300); check(count() == State.ALL, "count later")
+
+## Frame cost of the crew and the truck, turn about in the same minute, so that a busy laptop does not decide: --test=load (needs WIN=1).
+func test_load() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); game.player.set_physics_process(false); game.player.position = Vector3(0, 0, .5); game.player.look(PI, -.14); var s: State = game.state; s.window = 3; s.facing = 3; s.tool = 3; var sets := {"nobody": [0, 0], "two each": [2, 0], "full crew": [9, 0], "crew + truck": [9, 9]}; var ms := {}; var cpu := {}
+	for k in sets: ms[k] = []; cpu[k] = []
+	for round in 5:
+		for k in sets:
+			for q in State.ITEMS: s.levels[q] = mini(sets[k][0] if State.ITEMS[q].group == "crew" else sets[k][1] if State.ITEMS[q].group == "truck" else 0, State.ITEMS[q].max)
+			game.refit(); game.overtime.left = 0; game.overtime.goal = 99999999; for i in 40: await get_tree().process_frame
+			var a := Time.get_ticks_usec(); var c := 0.0
+			for i in 70: await get_tree().process_frame; c += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) + Performance.get_monitor(Performance.TIME_PROCESS)
+			ms[k].append((Time.get_ticks_usec() - a) / 70000.0); cpu[k].append(c / 70 * 1000)
+	for k in sets: ms[k].sort(); cpu[k].sort(); print("[load] %-13s %5.1f ms a frame (%.0f fps), scripts %.1f ms, %d draws" % [k, ms[k][2], 1000 / ms[k][2], cpu[k][2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+
+## What each thing in the room costs, by hiding it: --test=cost (needs WIN=1).
+func test_cost() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); game.player.set_physics_process(false); game.player.position = Vector3(0, 0, .5); game.player.look(PI, -.14); var vp := get_viewport(); await frames(60)
+	var flip := {"all": func(_v): pass, "heap": func(v): game.hill.visible = v, "office": func(v): game.office.visible = v, "shadows": func(v): game.world.sun.shadow_enabled = v, "msaa": func(v): vp.msaa_3d = Viewport.MSAA_2X if v else Viewport.MSAA_DISABLED, "hall": func(v): game.world.shell.visible = v, "hud": func(v): game.hud.visible = v, "scripts": func(v): get_tree().paused = not v, "size": func(v): vp.scaling_3d_scale = 1.0 if v else .7}
+	process_mode = Node.PROCESS_MODE_ALWAYS; var ms := {}
+	for k in flip: ms[k] = []
+	for round in 5:
+		for k in flip:
+			flip[k].call(false); for i in 8: await get_tree().process_frame
+			var a := Time.get_ticks_usec(); for i in 50: await get_tree().process_frame
+			ms[k].append((Time.get_ticks_usec() - a) / 50000.0); flip[k].call(true)
+	for k in flip: ms[k].sort(); print("[cost] without %-8s %5.1f ms" % [k if k != "all" else "nothing", ms[k][2]])
+
+## It draws less when the computer cannot keep up, and goes back when it can.
+func test_quality() -> void:
+	var q := Quality.new(); for i in 60: q.judge(1 / 60.0)
+	check(q.at == 0, "full size at 60"); for i in 120: q.judge(1 / 30.0)
+	check(q.at > 0, "smaller at 30, step %d" % q.at); for i in 400: q.judge(1 / 30.0)
+	check(q.at == Quality.STEPS.size() - 1, "as small as it goes"); for i in 5: q.judge(3)
+	check(q.at == Quality.STEPS.size() - 1, "a pause says nothing"); for i in 60 * 260: q.judge(1 / 60.0)
+	check(q.at < Quality.STEPS.size() - 1, "and back up when it goes well, step %d" % q.at); q.free()

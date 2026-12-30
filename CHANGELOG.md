@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.17.0] - 2026-12-30
+
+- The heap is drawn in patches with a third of the work, and shadows once instead of four times: the empty hall went from 20.7 to 16.3 ms a frame, looking the same.
+- When the computer still cannot keep up, the room is drawn a little smaller until it can. The words on the screen stay sharp.
+
 ## [0.16.0] - 2026-12-30
 
 - The supercart costs 40,000 and no longer waits for the second window, so the wheelbarrow does not overstay.

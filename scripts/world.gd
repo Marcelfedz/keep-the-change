@@ -146,7 +146,7 @@ func _lights() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var w := WorldEnvironment.new(); w.environment = e; add_child(w)
 	var s := sun; s.rotation_degrees = Vector3(-58, -28, 0); s.light_color = Color("ffe6bd"); s.light_energy = .62
-	s.shadow_enabled = true; s.directional_shadow_max_distance = 38; s.shadow_blur = 1.6; s.shadow_opacity = .7; shell.add_child(s)
+	s.shadow_enabled = true; s.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; s.directional_shadow_max_distance = 38; s.shadow_blur = 1.6; s.shadow_opacity = .7; shell.add_child(s)
 	var big := []
 	for k in 4: big += [parts["wall%d" % k], parts["plug%d" % k]]
 	for c in shell.find_children("*", "MeshInstance3D", true, false):  # ceiling and walls would block the sun
