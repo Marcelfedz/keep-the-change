@@ -48,6 +48,7 @@ func material(slot: String) -> StandardMaterial3D:
 	match slot:
 		"metal": m.metallic = .55; m.roughness = .35; m.metallic_specular = .6
 		"floor": m.roughness = .4; m.metallic_specular = .45
+		"glass": m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(1, 1, 1, .28); m.roughness = .1
 		"glow": m.emission_enabled = true; m.emission = Color("ffe2a0"); m.emission_energy_multiplier = .45
 	mats[slot] = m; return m
 
@@ -78,6 +79,11 @@ func push_out(p: Vector3, r: float) -> Vector3:
 ## Is this point in one of the holes in the wall of Window 1?
 static func opening(p: Vector3) -> bool:
 	return p.y > 1.15 and p.y < 3.4 and (absf(p.x) < 1.8 or (absf(p.x) > 2.6 and absf(p.x) < 7.5))
+
+## Is this point inside a piece of furniture?
+func blocked(p: Vector3) -> bool:
+	for s in solids: if p.x > s[0] and p.x < s[2] and p.z > s[1] and p.z < s[3] and p.y < s[4] - .1: return true
+	return false
 
 ## Height of the furniture under a point.
 func floor_at(p: Vector3) -> float:

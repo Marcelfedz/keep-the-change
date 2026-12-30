@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.7.0] - 2026-12-30
+
+- Coins bounce off the heap, slide down it, roll on their edge and rattle flat on the floor.
+- Grabbed coins fly into your hold and make the load jump; the load lags when you turn or brake.
+- Paws rest apart, open wide to scoop and close around the coins.
+- The wheelbarrow stands on the floor in front of you, fills up, climbs the heap and tips forward to throw.
+- Gerald counts at a speed a tortoise could manage.
+
 ## [0.6.1] - 2026-12-29
 
 ### Fixed

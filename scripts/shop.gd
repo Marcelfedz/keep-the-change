@@ -54,7 +54,7 @@ func refresh() -> void:
 		var c: Dictionary = cards[k]; var p := s.price(k); var ok := s.can(k)
 		if k == "tool":
 			var t: Dictionary = State.TOOLS[mini(s.tool + 1, State.TOOLS.size() - 1)]
-			_show_mesh(c.mesh, ["paw_r", "sock", "bucket", "wheelbarrow"][mini(s.tool + 1, 3)]); c.name.text = t.name; c.sub.text = t.joke; c.stat.text = "Carries %s" % State.commas(int(t.cap * s.perk("pockets"))) if p >= 0 else "The best one. For now."
+			_show_mesh(c.mesh, ["paw_r", "sock", "bucket", "barrow"][mini(s.tool + 1, 3)]); c.name.text = t.name; c.sub.text = t.joke; c.stat.text = "Carries %s" % State.commas(int(t.cap * s.perk("pockets"))) if p >= 0 else "The best one. For now."
 		else:
 			_show_mesh(c.mesh, ICON[k]); c.name.text = State.PERKS[k].name; c.sub.text = "%s  ·  %d/%d" % [State.PERKS[k].does, s.levels[k], State.PERKS[k].max]
 		c.price.text = State.commas(p) if p >= 0 else "MAX"; c.price.add_theme_color_override("font_color", Color("ffcf4a") if ok else Color("d8d2c4"))

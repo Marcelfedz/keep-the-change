@@ -56,7 +56,7 @@ func test_pay() -> void:
 	for t in trips:
 		await reach_hill(); game.hands.auto = true; await frames(80); game.hands.auto = false
 		check(game.state.carried == game.state.cap(), "trip %d: full load, %d" % [t, game.state.carried]); check(count() == State.ALL, "count while carrying")
-		await go(Vector3(0, 0, -.6)); p.look_to(Hands.TARGET); game.hands.auto = true; await frames(110); game.hands.auto = false
+		await go(Vector3(0, 0, .6)); p.look_to(Hands.TARGET); game.hands.auto = true; await frames(110); game.hands.auto = false
 	await frames(120); check(game.state.paid == trips * game.state.cap(), "paid %d" % game.state.paid); check(count() == State.ALL, "count at the end"); check(game.office.total + game.coins.in_office_air() == game.state.paid, "Gerald has them")
 
 ## Walks up to the closest coins and looks at them.
@@ -102,7 +102,7 @@ func test_economy() -> void:
 			await get_tree().physics_frame
 			if s.carried >= s.cap(): break
 			if i % 60 == 59: await reach_hill()
-		game.hands.auto = false; await frames(10); await go(Vector3(0, 0, -.4)); game.player.look_to(Hands.TARGET)
+		game.hands.auto = false; await frames(10); await go(Vector3(0, 0, .6)); game.player.look_to(Hands.TARGET)
 		while game.gerald.away > 0: await get_tree().physics_frame
 		await frames(12); game.hands.auto = true
 		for i in 200:
@@ -124,7 +124,7 @@ func test_save() -> void:
 	var s: State = game.state; var v: Saver = game.saver; v.path = "user://test_save.json"; v.wipe(); check(not v.restore(), "nothing to load at first")
 	game.hill.take(Vector3(1, 0, 8), 7010); game._paid(7000, Hands.TARGET); game.office.add(Vector3(0, 0, -5), 7000); s.carried = 10; s.petty = 5000; for k in ["tool", "tool", "paws", "spite", "shoes"]: game.buy(k)
 	game.hill.take(Vector3(-2, 0, 9), 30); game.coins.spawn(Vector3(4, 2, 3), Vector3.ZERO, 30); var want := [s.paid, s.carried, int(s.petty), s.tool, s.levels.duplicate()]; var dug: float = game.hill.height_at(1, 8); v.save()
-	game.state = State.new(); game.hill.fill_cone(State.ALL, Vector2(0, 13), 7.4); game.office.h.fill(0); game.office.total = 0; game.coins.state.fill(Coins.FREE)
+	game.state = State.new(); game.hill.fill_cone(State.ALL, Vector2(0, 13), 7.4); game.office.h.fill(0); game.office.total = 0; game.coins.clear()
 	check(v.restore(), "loads"); s = game.state; game.refit(); check([s.paid, s.carried, int(s.petty), s.tool, s.levels] == want, "same numbers %s" % [want]); check(count() == State.ALL and game.office.total == s.paid, "count"); check(absf(game.hill.height_at(1, 8) - dug) < .02, "same hole"); check(game.player.speed > 5, "shoes still on")
 	for junk in ["", "{", "[]", "{\"paid\": 5}", JSON.stringify({"paid": 99, "carried": 1, "hill": "AAAA", "office": ""})]:
 		var f := FileAccess.open(v.path, FileAccess.WRITE); f.store_string(junk); f.close(); v.restore(); check(game.hill.total + game.state.paid + game.state.carried == State.ALL, "survives a damaged file: " + junk.left(20))
@@ -138,7 +138,7 @@ func test_menu() -> void:
 
 ## Every event makes its noise.
 func test_sound() -> void:
-	var p: Player = game.player; await reach_hill(); game.hands.auto = true; await frames(80); game.hands.auto = false; await go(Vector3(0, 0, -.6)); p.look_to(Hands.TARGET); game.hands.auto = true; await frames(110); game.hands.auto = false
+	var p: Player = game.player; await reach_hill(); game.hands.auto = true; await frames(80); game.hands.auto = false; await go(Vector3(0, 0, .6)); p.look_to(Hands.TARGET); game.hands.auto = true; await frames(110); game.hands.auto = false
 	await frames(4); p.look_to(Gerald.BELL + Vector3(0, .1, 0)); game.hands.auto = true; await frames(10); game.hands.auto = false; game.state.petty = 45; game.buy("tool"); game.shop._buy("tool"); game.gerald.annoy(100); await frames(400)
 	for k in ["grab", "throw", "pay", "coin", "step", "bell", "buy", "nope", "talk", "meltdown", "shutter"]: check(game.sound.played.get(k, 0) > 0, "%s x%d" % [k, game.sound.played.get(k, 0)])
 	check(game.sound.music.playing, "music plays")
@@ -195,3 +195,14 @@ func test_walk() -> void:
 
 func _pay_all(n: int) -> void:
 	for i in 50: game.office.add(Vector3(randf_range(-1, 1), 0, -4.6), n / 50)
+
+## Photographs a grab and a throw as they happen: --test=film --tool=3 (needs WIN=1).
+func test_film() -> void:
+	var s: State = game.state; s.tool = int(args.get("tool", "0")); game.refit(); await frames(20); var p: Player = game.player; await reach_hill(); await frames(10); game.hands.auto = true; await _film("grab", 4, 5); await frames(150); game.hands.auto = false
+	await go(Vector3(0, 0, 1)); p.look_to(Hands.TARGET); await frames(10); game.hands.auto = true; await _film("throw", 4, 14); game.hands.auto = false
+
+func _film(what: String, n: int, gap: int) -> void:
+	var sheet := Image.create(1600, 450 * ceili(n / 2.0), false, Image.FORMAT_RGB8)
+	for i in n:
+		await frames(gap); await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8); im.resize(800, 450); sheet.blit_rect(im, Rect2i(0, 0, 800, 450), Vector2i(800 * (i % 2), 450 * int(i / 2.0)))
+	sheet.save_png("res://shots/%s_%d.png" % [what, game.state.tool])
