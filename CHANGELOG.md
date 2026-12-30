@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.16.0] - 2026-12-30
+
+- The supercart costs 40,000 and no longer waits for the second window, so the wheelbarrow does not overstay.
+- The Penny Vac costs 240,000 and arrives with much of the game left. It holds 1,300 and grabs 75.
+- Smaller x2 tags over the crew during overtime.
+- run.sh prints up to 200 lines, so a long test no longer hides its result.
+
 ## [0.15.0] - 2026-12-30
 
 - Every tool now has its own way of picking coins up: a paw reaches out and tips them into your other paw or the sock, the bucket digs, the wheelbarrow is filled with a shovel, and the supercart has a spinning brush that throws them in.

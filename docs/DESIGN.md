@@ -59,7 +59,7 @@ Cada una está en una pared distinta del edificio, con su funcionario, sus color
 
 | | Céntimos pagados en total | Hora del día | Sale a la venta |
 |---|---|---|---|
-| 1 | 50.000 | mañana | supercarro, robot, imán |
+| 1 | 50.000 | mañana | robot, imán |
 | 2 | 200.000 | tarde | aspiradora, alienígena |
 | 3 | 500.000 | atardecer | |
 | 4 | 1.000.000 | noche | el final |
@@ -68,7 +68,7 @@ El montón es el mismo todo el juego: el millón se ve entero desde el primer se
 
 **Truco técnico:** la ventanilla en uso siempre es la de delante (z = -3). Al cambiar, el edificio entero gira un cuarto de vuelta con todo lo que hay dentro, y desde dentro no se nota.
 
-**Ritmo:** un bot que siempre compra lo más barato es la referencia (`--test=economy --goal=1000000`).
+**Ritmo:** cada herramienta debe durar entre 5 y 9 minutos. En la segunda partida de Marcel la carretilla duraba más de 10 y la aspiradora solo se usaba al final, así que el supercarro llega ahora a la vez que se paga la ventanilla 1 y la aspiradora, a mitad de la 3. Un bot que siempre compra lo más barato es la referencia (`--test=economy --goal=1000000`).
 
 **Final:** al fondo del montón está la multa original. La firmó Gerald, por el sitio donde él aparca siempre. Pagas el último céntimo y te multan por el camión.
 
