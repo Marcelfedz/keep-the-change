@@ -31,7 +31,7 @@ func restore() -> bool:
 	var s: State = game.state
 	for k in State.KEEP:
 		if not d.has(k): continue
-		if k == "levels": for q in s.levels: s.levels[q] = clampi(int(d.levels.get(q, 0)), 0, State.PERKS[q].max)
+		if k == "levels": for q in s.levels: s.levels[q] = clampi(int(d.levels.get(q, 0)), 0, State.ITEMS[q].max)
 		else: s.set(k, d[k])
 	s.tool = clampi(s.tool, 0, State.TOOLS.size() - 1); s.paid = clampi(s.paid, 0, State.ALL); s.carried = clampi(s.carried, 0, State.ALL - s.paid)
 	unpack(game.hill, d.hill, State.ALL - s.paid - s.carried); unpack(game.office, d.office, s.paid); return true

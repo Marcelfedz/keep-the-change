@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.8.0] - 2026-12-30
+
+- Upgrades are now a catalogue: a stand that turns what you point at, a page with everything for sale, and a stamp when you buy.
+- Tiles fill up as you get closer to the price; what comes later is a dark silhouette.
+- Two new upgrades: Louder Bell and Bad Manners. Pure Spite goes up to level 8.
+
 ## [0.7.0] - 2026-12-30
 
 - Coins bounce off the heap, slide down it, roll on their edge and rattle flat on the floor.
