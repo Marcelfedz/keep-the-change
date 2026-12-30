@@ -60,7 +60,7 @@ func _page() -> void:
 	for g in rows:
 		_label(book, State.GROUPS[g], 19, RUST, Rect2(554, y, 300, 26), "title", HORIZONTAL_ALIGNMENT_LEFT); var x := 552.0
 		var ks: Array = range(State.TOOLS.size()).map(func(i): return "tool%d" % i) if g == "tools" else State.keys(g)
-		for k in ks: _tile(k, Rect2(x, y + 27, 142, step - 38)); x += 150
+		var pitch := minf(150, 898.0 / ks.size()); for k in ks: _tile(k, Rect2(x, y + 27, pitch - 8, step - 38)); x += pitch
 		y += step
 	_label(book, "TAB to close", 20, Color(Hud.INK, .55), Rect2(552, SIZE.y - 40, 894, 26), "body")
 
@@ -107,7 +107,7 @@ func refresh() -> void:
 		var locked: bool = far or (not owned and not s.open(it)); var p: int = -1 if owned or far else s.price(it); var ok: bool = not locked and p >= 0 and s.petty >= p
 		c.pic.modulate = Color(.12, .08, .2, .85) if locked else Color.WHITE; c.name.text = "???" if locked and tool else _info(k).name
 		c.price.text = "YOURS" if owned else "LATER" if far else ("WINDOW %d" % (s.gate(it) + 1) if s.window < s.gate(it) else "NO TRUCK") if locked else "SOLD OUT" if p < 0 else State.commas(p)
-		c.count.text = "" if tool or s.levels[k] == 0 else "x%d" % s.levels[k]
+		c.count.text = "" if tool or s.levels[k] == 0 else ("LV %d" if s.ITEMS[k].has("carry") or k == "mothership" else "x%d") % s.levels[k]
 		c.bar.size.x = (c.w - 16) * clampf(s.petty / p, 0, 1) if p > 0 and not locked and not ok else 0.0
 		c.price.add_theme_color_override("font_color", Color("fffaf0") if ok else Color(Hud.INK, .5) if locked or p < 0 else RUST); c.name.add_theme_color_override("font_color", Color("fffaf0") if ok else Color(Hud.INK, .5) if locked else Hud.INK); c.count.add_theme_color_override("font_color", Color("fffaf0") if ok else RUST)
 		var fill := Color("d9622b") if ok else Color("e4d3aa") if locked or p < 0 else Color("fffaf0")
@@ -121,15 +121,23 @@ func _stand() -> void:
 	if shown.get_meta("part", "") != i.mesh: shown.set_meta("part", i.mesh); _fit(shown, i.mesh, 1.35); shown.basis = Basis.from_scale(shown.scale)
 	shown.material_override = _dark() if locked else null
 	_truck(chosen if not tool and i.group == "truck" and chosen != "magnet" and not locked else "", gone)
-	big.name.text = "???" if locked and tool else i.name; big.joke.text = "Something bigger. Something worse." if locked and tool else i.joke; big.does.text = "Carry more pennies" if tool else i.does; big.stat.text = "" if locked and tool else "Carries %s" % State.commas(int(i.cap * s.perk("pockets"))) if tool else s.stat(chosen)
+	if not tool and Crew.KINDS.has(chosen) and not locked: _person(chosen, gone)
+	big.name.text = "???" if locked and tool else i.name; big.joke.text = "Something bigger. Something worse." if locked and tool else i.joke; big.does.text = "Carry more pennies" if tool else i.does; if not tool and Crew.KINDS.has(chosen) and s.levels[chosen] > 0: big.does.text = "As good as they get" if gone else "One more joins in" if s.levels[chosen] == 1 else "New: " + Crew.WEAR[chosen][s.levels[chosen] - 2]
+	big.stat.text = "" if locked and tool else "Carries %s" % State.commas(int(i.cap * s.perk("pockets"))) if tool else s.stat(chosen)
 	var ok := not owned and not far and s.can(it); big.price.text = "YOURS" if owned else "SOLD OUT" if gone else ("PAY WINDOW %d FIRST" % s.gate(it) if s.window < s.gate(it) else "ONE AT A TIME" if far else "BUY THE TRUCK FIRST") if locked else "BUY  %s" % State.commas(s.price(it)) if ok else "%s MORE" % State.commas(ceili(s.price(it) - s.petty))
 	big.price.add_theme_font_size_override("font_size", 38 if big.price.text.length() < 13 else 25); big.price.add_theme_color_override("font_color", Hud.INK if ok else Color("c9b8ee")); 
 	for st in ["normal", "hover", "pressed"]: big.buy.add_theme_stylebox_override(st, Hud.box((GOLD if st != "hover" else Color("ffe08a")) if ok else Color("40365e"), 24, 6 if ok else 0, Hud.PAPER))
 
+## Your crew, wearing what they get next.
+func _person(k: String, gone: bool) -> void:
+	whole.visible = true; shown.visible = false; var key := k + str(game.state.levels[k]); if whole.get_meta("key", "") == key: return
+	whole.set_meta("key", key); for c in whole.get_children(): whole.remove_child(c); c.queue_free()
+	var level: int = game.state.levels[k] + (0 if gone else 1); var m := Crew.model(game.world.parts, k, level); whole.add_child(m); var a: AABB = game.world.parts[k].get_aabb(); whole.set_meta("fit", 1.12 / maxf(a.size.y, a.size.x * .8)); m.position.y = -a.position.y; news.clear(); if level > 2 and m.get_child_count() > 1: news.append(m.get_child(-1))
+
 ## Truck things are shown on the truck itself.
 func _truck(k: String, gone: bool) -> void:
 	var on := k != ""; whole.visible = on; shown.visible = not on; var key := k + str(game.state.levels.values()); if not on or whole.get_meta("key", "") == key: return
-	whole.set_meta("key", key); for c in whole.get_children(): whole.remove_child(c); c.queue_free()
+	whole.set_meta("key", key); whole.set_meta("fit", .3); for c in whole.get_children(): whole.remove_child(c); c.queue_free()
 	var lv: Dictionary = game.state.levels.duplicate(); var parts: Dictionary = game.world.parts; var had := Truck.dress(parts, whole, whole, lv).keys(); for c in whole.get_children(): whole.remove_child(c); c.queue_free()
 	if not gone: lv[k] += 1
 	var bed := Node3D.new(); whole.add_child(bed); bed.position = Vector3(0, .72, -1.3); news.clear()
@@ -160,7 +168,7 @@ func _process(dt: float) -> void:
 	if not visible: return
 	spin += dt * .9; pop = maxf(0, pop - dt * 4); var part: String = shown.get_meta("part", ""); var k := 1 + sin(pop * PI) * .16
 	if shown.mesh: var s := shown.scale.x; shown.basis = _pose(part, spin) * Basis.from_scale(Vector3.ONE * s); shown.position = -(shown.basis.orthonormalized() * (shown.get_meta("mid") as Vector3)); shown.position.y = (.52 if part == "paw_r" else -float(shown.get_meta("foot")) + .05) + sin(spin * 1.7) * .02; stand.scale = Vector3.ONE * k
-	if whole.visible: whole.basis = Basis(Vector3.UP, spin) * Basis.from_scale(Vector3.ONE * .3); whole.position = whole.basis * Vector3(0, 0, -.2) + Vector3(0, .04, 0); for n in news: n.scale = Vector3.ONE * (1 + .05 * sin(spin * 7))
+	if whole.visible: whole.basis = Basis(Vector3.UP, spin) * Basis.from_scale(Vector3.ONE * float(whole.get_meta("fit", .3))); whole.position = whole.basis * Vector3(0, 0, -.2 if whole.get_meta("fit", .3) == .3 else 0.0) + Vector3(0, .04, 0); for n in news: n.scale = Vector3.ONE * (1 + (.05 if whole.get_meta("fit", .3) == .3 else .02) * sin(spin * 7))
 	if absf(game.state.petty - _seen) >= 1: _seen = game.state.petty; refresh()
 
 func _input(e: InputEvent) -> void:

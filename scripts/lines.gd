@@ -17,6 +17,7 @@ const SAY := {
 	"intern": ["Are you paying that child? ...In WHAT?", "He looks tired. I like him."],
 	"robot": ["It said 'beep'. It said it like a threat.", "They're coming for my job. TAKE IT."],
 	"alien": ["Sir, you can't park that here either.", "First contact, and they bring me PENNIES?!"],
+	"mothership": ["I HAD A ROOF! That was MY roof! With my NAME on it!", "You brought your MOTHER?!", "Madam! MADAM! There is a HEIGHT LIMIT!"],
 	"truck": ["There is a TRUCK. In my LOBBY. AGAIN.", "Sir. SIR. That is a load-bearing wall."],
 	"magnet": ["Pennies aren't even magnetic! HOW IS IT DOING THAT?", "Mind the lamps. MIND THE LAMPS!"],
 	"nephew": ["How old is the driver?!", "He can't see over the wheel. He CAN'T SEE OVER THE WHEEL."],

@@ -29,11 +29,12 @@ const TOOLS := [
 ]
 ## Each level multiplies by "by"; the price grows by "up".
 const ITEMS := {
-	"pigeon": {"group": "crew", "name": "Pigeon", "mesh": "pigeon", "joke": "Works for crumbs. Has a union.", "does": "Flies pennies to the window", "cost": 60, "up": 1.75, "max": 8, "carry": 4, "pace": 4.5},
+	"pigeon": {"group": "crew", "name": "Pigeon", "mesh": "pigeon", "joke": "Works for crumbs. Has a union.", "does": "Fly pennies to the window", "cost": 60, "up": 1.75, "max": 8, "carry": 4, "pace": 4.5},
 	"grandma": {"group": "crew", "name": "Grandma", "mesh": "grandma", "joke": "She has all day. And a handbag.", "does": "Carries pennies, slowly, with love", "cost": 600, "up": 1.8, "max": 6, "carry": 22, "pace": 1.7},
 	"intern": {"group": "crew", "name": "Intern", "mesh": "intern", "joke": "Paid in experience.", "does": "Runs pennies around in a box", "cost": 3500, "up": 1.8, "max": 6, "carry": 60, "pace": 3.8},
 	"robot": {"group": "crew", "name": "PENNY-9000", "mesh": "robot", "joke": "It has read the fine print. All of it.", "does": "Never stops. Never blinks.", "cost": 32000, "up": 1.8, "max": 5, "carry": 220, "pace": 4.0, "win": 1},
 	"alien": {"group": "crew", "name": "Alien", "mesh": "alien", "joke": "Came for our leader. Got a queue number.", "does": "Beams pennies up. Beams them out.", "cost": 200000, "up": 1.9, "max": 4, "carry": 900, "pace": 5.0, "win": 2},
+	"mothership": {"group": "crew", "name": "Mother Ship", "mesh": "mothership", "joke": "The roof was only a suggestion.", "does": "Drinks the heap. Shoots the Director.", "cost": 300000, "up": 1.7, "max": 3, "win": 3},
 	"coffee": {"group": "crew", "name": "Free Coffee", "mesh": "i_coffee", "joke": "Decaf is a crime here.", "does": "Everyone moves faster", "cost": 2500, "up": 3.5, "by": 1.12, "max": 6},
 	"truck": {"group": "truck", "name": "Dump Truck", "mesh": "dumper", "joke": "Indoors. Yes. Indoors.", "does": "Fill it, press E, enjoy", "cost": 9000, "up": 1.0, "by": 1.0, "max": 1},
 	"bed": {"group": "truck", "needs": "truck", "name": "Bigger Bed", "mesh": "i_bed", "joke": "Suspension not included.", "does": "The truck holds more", "cost": 8000, "up": 3.0, "by": 1.7, "max": 6},
@@ -73,16 +74,28 @@ func buy(k: String) -> bool:
 	else: levels[k] += 1
 	return true
 
+## Two of each at most. From the third level on nobody else comes: those two carry more, and dress better.
+static func heads(level: int) -> int: return mini(level, 2)
+## What each of them carries at a level, and what they carry between them.
+static func load_of(k: String, level: int) -> int: return ceili(ITEMS[k].carry * level / float(maxi(1, heads(level))))
+static func team(k: String, level: int) -> int: return load_of(k, level) * heads(level)
+
 ## What one more level changes, for the shop.
 func stat(k: String) -> String:
 	if k == "tool":
 		var t: Dictionary = TOOLS[mini(tool + 1, TOOLS.size() - 1)]; return "Carries %s" % commas(int(t.cap * perk("pockets")))
-	if ITEMS[k].has("carry"): return "%s a trip" % commas(ITEMS[k].carry)
+	if ITEMS[k].has("carry"):
+		if levels[k] == 0: return "Carries %s a trip" % commas(ITEMS[k].carry)
+		return "%s > %s a trip" % [commas(team(k, levels[k])), commas(team(k, levels[k] + 1))] if price(k) > 0 else "%s a trip" % commas(team(k, levels[k]))
 	if k == "bed": return "Holds %s%s" % [commas(int(1500 * perk(k))), "  >  %s" % commas(int(1500 * perk(k) * ITEMS[k].by)) if price(k) > 0 else ""]
+	if k == "mothership": return "%s a gulp" % commas(MotherShip.LOADS[mini(levels[k], 2)])
 	if ITEMS[k].max == 1: return "One is plenty"
 	var now := perk(k); var arrow := "" if price(k) < 0 else "  >  x%s" % num(now * ITEMS[k].by); return "x%s%s" % [num(now), arrow]
 
 static func num(v: float) -> String: return "%.1f" % v if v < 10 else commas(int(v))
+
+## What this window still needs, and how much of it is done.
+func need() -> int: return GOALS[facing] - (GOALS[facing - 1] if facing > 0 else 0)
 
 ## Pennies that have gone into the office you are paying at.
 func here() -> int: return paid - (GOALS[facing - 1] if facing > 0 else 0)

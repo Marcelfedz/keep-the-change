@@ -43,9 +43,13 @@ Todo se compra en **The Spite Catalogue** (TAB): un escaparate 3D a la izquierda
 | Fila | Qué hay |
 |---|---|
 | Herramientas | patas, calcetín, cubo, carretilla, **supercarro** eléctrico (recoge al conducir contra el montón), **aspiradora** (succiona y escupe desde lejos) |
-| Equipo | paloma, abuela, becario, robot PENNY-9000, alienígena, café gratis |
+| Equipo | paloma, abuela, becario, robot PENNY-9000, alienígena, café gratis y, solo en la ventanilla 4, la **nave nodriza** |
 | Camión | volquete (se llena y con E se envía: retrocede y vuelca por la ventana lateral), caja mayor, descuento por volumen, el sobrino (lo envía solo), imán gigante (lo llena solo), nitro |
 | Tú | patas rápidas, bolsillos, zapatos, rencor puro, timbre más fuerte, malos modales |
+
+**Dos de cada, como mucho.** A partir del nivel 3 no viene nadie más: esos dos cargan más y se visten mejor (gafas de aviador, boa de plumas, capa, chistera...), hasta acabar de oro macizo. Lo que cargan entre los dos es lo mismo que cargaban antes todos, así que el ritmo no cambia y la sala va más fluida. La lista está en `Crew.WEAR` y los modelos en `art/crew.py`.
+
+**La nave nodriza** (`scripts/mothership.gd`) es exclusiva de la ventanilla 4: entra por el techo, bebe del montón con un rayo y dispara los céntimos al Director. Si te pones debajo, también subes. Tiene tres niveles: 4.000, 7.000 y 11.000 monedas por trago.
 
 **El camión entra rompiendo la pared** (temblor, cámara, cámara lenta, escombros) y el agujero se queda. Cada nivel de sus mejoras es una pieza nueva: pisos en la caja, ejes, escapes con fuego, alerón, bombonas, reactores, cromados de oro, cartel luminoso y el sobrino asomado al techo. El catálogo enseña tu camión con la pieza siguiente puesta.
 
@@ -62,7 +66,7 @@ Cada una está en una pared distinta del edificio, con su funcionario, sus color
 | 1 | 50.000 | mañana | robot, imán |
 | 2 | 200.000 | tarde | aspiradora, alienígena |
 | 3 | 500.000 | atardecer | |
-| 4 | 1.000.000 | noche | el final |
+| 4 | 1.000.000 | noche | la nave nodriza y el final |
 
 El montón es el mismo todo el juego: el millón se ve entero desde el primer segundo y nunca se rellena. Lo pagado se acumula en la oficina de cada funcionario y lo va enterrando.
 
@@ -77,6 +81,7 @@ El montón es el mismo todo el juego: el millón se ve entero desde el primer se
 - **Godot 4.8, motor Compatibility:** Windows para Steam y, más adelante, navegador.
 - **El montón es un mapa de alturas** cubierto de monedas dibujadas con MultiMesh. Nada de un millón de objetos con física.
 - **Las monedas en vuelo** (unos cientos) usan una física propia y sencilla. Cada una puede valer varias.
+- **Fluidez:** el montón se dibuja por parcelas, con una sola pasada de sombra, y `scripts/quality.gd` baja la resolución de la sala (no la de los textos) si el ordenador no llega a 50 fps. `--test=load` y `--test=cost` miden dónde se va el tiempo.
 - **La cuenta es exacta:** montón + encima + aire + suelo + pagadas = 1.000.000, siempre. Hay una prueba que lo vigila.
 - Interfaz en inglés; español después, desde el mismo archivo de textos.
 

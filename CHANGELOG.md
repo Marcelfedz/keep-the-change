@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.18.0] - 2026-12-30
+
+- At most two of each helper. From level 3 nobody else joins: those two carry more and wear something new each time, from flying goggles to solid gold. Between them they carry what the whole crowd used to, so the pace is the same. Old saves keep their levels.
+- The catalogue shows your helper in the next outfit.
+- Only at Window 4: the Mother Ship. She comes through the roof, drinks from the heap with a beam and fires the pennies at the Director. Stand in the beam and up you go. Three levels, the last one with a disco ball.
+
 ## [0.17.0] - 2026-12-30
 
 - The heap is drawn in patches with a third of the work, and shadows once instead of four times: the empty hall went from 20.7 to 16.3 ms a frame, looking the same.

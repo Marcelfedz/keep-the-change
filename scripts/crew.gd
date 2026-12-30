@@ -9,11 +9,20 @@ const KINDS := {
 	"robot": {"grab": .5, "chunks": 3, "show": 6, "limbs": [["robot_arm", Vector3(.36, .7, .02), 4], ["robot_arm", Vector3(-.36, .7, .02), 4]], "bag": ["robot_bag", Vector3(0, .6, .52)], "load": Vector3(0, .66, .52), "size": 2.0, "scale": 1.15},
 	"alien": {"fly": 3.35, "grab": 1.4, "chunks": 5, "show": 9, "limbs": [["alien_dome", Vector3.ZERO, 0]], "load": Vector3(0, -.25, 0), "size": 1.4, "scale": 1.0},
 }
+## What they put on at levels three, four, five... The last one is always solid gold.
+const WEAR := {
+	"pigeon": ["Flying goggles", "A dashing scarf", "A jetpack. It has wings.", "A penny on a chain", "A crown", "Solid gold"],
+	"grandma": ["Star sunglasses", "A feather boa", "A rocket. For her hip.", "Solid gold"],
+	"intern": ["A headset nobody answers", "A cape", "Employee of the Month", "Solid gold"],
+	"robot": ["Top hat and bow tie", "Penny launchers", "Solid gold"],
+	"alien": ["A cowboy hat", "Solid gold"],
+}
 var game: Node3D
 var staff: Array[Helper] = []
 var pile := MultiMesh.new()
 var coin_mat := ShaderMaterial.new()
 var delivered := 0
+var ship := MotherShip.new()
 
 class Helper:
 	var kind: String
@@ -31,23 +40,57 @@ class Helper:
 	var spot := Vector3.INF
 	var phase := 0.0
 	var speed := 0.0
+	var worn: Array[MeshInstance3D] = []
+	var gold := false
 
 func _ready() -> void:
-	game.world.load_parts("res://models/crew.glb"); coin_mat.shader = load("res://shaders/coin.gdshader")
+	game.world.load_parts("res://models/crew.glb"); ship.game = game; add_child(ship); coin_mat.shader = load("res://shaders/coin.gdshader")
 	pile.transform_format = MultiMesh.TRANSFORM_3D; pile.mesh = Heap.coin_mesh(10); pile.instance_count = 18
 	for i in 18: var r := .13 * sqrt(i / 18.0); pile.set_instance_transform(i, Transform3D(Basis(Vector3(sin(i * 2.1), 0, cos(i * 2.1)), .35) * Basis.from_scale(Vector3.ONE * .8), Vector3(cos(i * 2.4) * r, .06 - r * .4 + (i % 4) * .012, sin(i * 2.4) * r)))
 
 func carrying() -> int:
-	var n := 0
+	var n := ship.has
 	for h in staff: n += h.has
 	return n
 
 ## Hires or fires until the numbers match what was bought.
 func refit() -> void:
 	for k in KINDS:
-		var mine := staff.filter(func(h: Helper): return h.kind == k); var want: int = game.state.levels.get(k, 0)
+		var mine := staff.filter(func(h: Helper): return h.kind == k); var level: int = game.state.levels.get(k, 0); var want := State.heads(level)
 		for i in range(mine.size(), want): _hire(k, i)
 		for i in range(want, mine.size()): var h: Helper = mine[i]; game.overtime.tags.erase(h); game.hill.add(Vector3(0, 0, 13), h.has); h.node.queue_free(); staff.erase(h)
+	for h in staff: _dress(h)
+	ship.refit()
+
+## Pennies on their way to a window.
+func note(n: int) -> void: _count += n; delivered += n
+
+## The outfit for their level. New pieces land with a hop.
+func _dress(h: Helper) -> void:
+	var level: int = game.state.levels[h.kind]; var gold: bool = level >= State.ITEMS[h.kind].max; var n := clampi(level - 2, 0, WEAR[h.kind].size() - 1)
+	if n == h.worn.size() and gold == h.gold: return
+	while h.worn.size() > n: h.worn.pop_back().queue_free()
+	while h.worn.size() < n: h.worn.append(_mesh("%s_w%d" % [h.kind, h.worn.size() + 3], h.body))
+	h.gold = gold; shine(h, null); var big: float = h.info.scale * (1 + .035 * clampi(level - 2, 0, 6)); h.body.scale = Vector3.ONE * big * 1.45
+	create_tween().tween_property(h.body, "scale", Vector3.ONE * big, .6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	for i in 14: game.coins.spawn(h.node.position + Vector3(0, .9, 0), Vector3(randf_range(-2, 2), randf_range(3, 5.5), randf_range(-2, 2)), 0)
+
+## A glow over all of them, or their own gold when there is none.
+func shine(h: Helper, m: Material) -> void:
+	var dome: Mesh = game.world.parts.alien_dome
+	for c in h.body.find_children("*", "MeshInstance3D", true, false): if c != h.beam and c not in h.worn: c.material_overlay = m if m else gold() if h.gold and c.mesh != dome else null
+
+## Bright enough to tell a face under it.
+static var _gold: StandardMaterial3D
+static func gold() -> StandardMaterial3D:
+	if not _gold: _gold = Truck.gold().duplicate(); _gold.albedo_color = Color(1, .72, .1, .72); _gold.emission = Color("ffb020"); _gold.emission_energy_multiplier = .34; _gold.roughness = .16
+	return _gold
+
+## One of them standing still, dressed for a level, for the catalogue and the credits.
+static func model(parts: Dictionary, k: String, level: int) -> Node3D:
+	var n := Node3D.new(); var all := [k] if k != "alien" else ["alien_body", "alien_dome"]; var bare := all.size() - 1 if k == "alien" else 1; for i in clampi(level - 2, 0, WEAR[k].size() - 1): all.append("%s_w%d" % [k, i + 3])
+	for q in all: var m := MeshInstance3D.new(); m.mesh = parts[q]; n.add_child(m); if n.get_child_count() <= bare and level >= State.ITEMS[k].max: m.material_overlay = gold()
+	return n
 
 ## The building turned: they walk to the new window from where they were.
 func turn() -> void:
@@ -67,7 +110,7 @@ func _hire(k: String, i: int) -> void:
 	h.node.position = Vector3(h.lane, h.info.get("fly", 0.0), 1.5 + i * .4); staff.append(h)
 
 func pace(h: Helper) -> float: return State.ITEMS[h.kind].pace * game.state.perk("coffee")
-func load_of(k: String) -> int: return State.ITEMS[k].carry
+func load_of(k: String) -> int: return State.load_of(k, game.state.levels[k])
 
 ## Pennies per second they manage between them, measured over the last while.
 var rate := 0.0
@@ -77,6 +120,7 @@ var _clock := 0.0
 func _physics_process(dt: float) -> void:
 	_clock += dt
 	if _clock > 1: rate = lerpf(rate, _count / _clock, .25); _count = 0; _clock = 0
+	for i in (2 if game.overtime.on() and ship.state != MotherShip.COMING else 1): ship.work(dt)
 	for h in staff:
 		if h.lane > 3.9 and h.lane < 6.6 and game.truck.owned() and not h.info.has("fly"): h.lane = 7.0
 		for i in (2 if game.overtime.on() else 1): _work(h, dt)
@@ -120,7 +164,7 @@ func _chunk(h: Helper, n: int) -> void:
 	for i in mini(got, h.info.show): game.coins.spawn(h.spot + Vector3(randf() - .5, .1, randf() - .5) * .7, Vector3(randf_range(-.4, .4), randf_range(.4, 1), randf_range(-.4, .4)), 0, Coins.SHOW, h.heap)
 
 func _throw(h: Helper) -> void:
-	var from := h.heap.global_position; var d := Vector3(h.lane, 2.1, -4.2) - from; var t := maxf(.3, absf(d.z) / 8.0); game.coins.burst(from, Vector3(d.x / t, d.y / t + 7 * t, d.z / t), h.has, h.info.show + 1, .7); _count += h.has; delivered += h.has; h.has = 0; h.heap.visible = false
+	var from := h.heap.global_position; var d := Vector3(h.lane, 2.1, -4.2) - from; var t := maxf(.3, absf(d.z) / 8.0); game.coins.burst(from, Vector3(d.x / t, d.y / t + 7 * t, d.z / t), h.has, h.info.show + 1, .7); note(h.has); h.has = 0; h.heap.visible = false
 
 ## Moves towards a point; true when close enough.
 func _step(h: Helper, goal: Vector3, dt: float, near: float) -> bool:

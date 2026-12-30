@@ -48,8 +48,5 @@ func _process(dt: float) -> void:
 	for h in game.crew.staff:
 		var had: bool = tags.has(h)
 		if on() and not had:
-			var l := Label3D.new(); l.text = "x2"; l.font = load("res://ui/title.woff2"); l.font_size = 80; l.pixel_size = .0034; l.modulate = Color("6fe0ff"); l.outline_modulate = Hud.INK; l.outline_size = 26; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; h.node.add_child(l); tags[h] = l; _shine(h, glow)
-		if had: tags[h].position.y = (1.5 if h.kind != "alien" else .9) + .08 * sin(t * 9 + h.phase); if not on(): tags[h].queue_free(); tags.erase(h); _shine(h, null)
-
-func _shine(h: Crew.Helper, m: Material) -> void:
-	for c in h.body.find_children("*", "MeshInstance3D", true, false): if c != h.beam: c.material_overlay = m
+			var l := Label3D.new(); l.text = "x2"; l.font = load("res://ui/title.woff2"); l.font_size = 80; l.pixel_size = .0034; l.modulate = Color("6fe0ff"); l.outline_modulate = Hud.INK; l.outline_size = 26; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; h.node.add_child(l); tags[h] = l; game.crew.shine(h, glow)
+		if had: tags[h].position.y = (1.5 if h.kind != "alien" else .9) + .08 * sin(t * 9 + h.phase); if not on(): tags[h].queue_free(); tags.erase(h); game.crew.shine(h, null)
