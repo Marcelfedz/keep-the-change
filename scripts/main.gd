@@ -97,7 +97,9 @@ func _tipped(n: int) -> void: shake = .7; hud.pop("DELIVERED %s" % State.commas(
 func buy(what: String) -> bool:
 	if not state.buy(what): return false
 	if what == "truck": truck.crash(); _watch()
+	if what == "mothership" and state.levels.mothership == 1: crew.ship.arrive(); _roof()
 	refit(); bought.emit(what)
+	if Crew.KINDS.has(what) and state.levels[what] > 2: hud.pop("%s  LEVEL %d" % [State.ITEMS[what].name.to_upper(), state.levels[what]], 64, Color("ffcf4a"), Vector2(800, 250), 1.2); hud.pop(Crew.WEAR[what][state.levels[what] - 3], 38, Hud.PAPER, Vector2(800, 312), 1.4)
 	if what != "truck" and Lines.SAY.has(what) and state.levels[what] == 1: gerald.speak(Lines.pick(what), true)
 	saver.save(); return true
 
@@ -110,6 +112,14 @@ func _watch() -> void:
 	var zoom := clampf(rad_to_deg(2 * atan(4.2 / d.length())), 34, 75)
 	var tw := create_tween(); tw.tween_method(func(k: float): var e := from.slerp(to, k).get_euler(); player.look(e.y, e.x); player.cam.fov = lerpf(75, zoom, k), 0.0, 1.0, .7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); tw.tween_interval(.42)
 	tw.tween_callback(func(): Engine.time_scale = .35); tw.tween_interval(.32); tw.tween_callback(func(): Engine.time_scale = 1); tw.tween_property(player.cam, "fov", 75.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT); tw.tween_callback(func(): player.frozen = false)
+
+## Everybody stops to look at the roof.
+func _roof() -> void:
+	crew.ship.landed.connect(func(): hud.pop("TAKE ME TO YOUR DIRECTOR", 76, Color("ff8fe4"), Vector2(800, 640), 1.8); gerald.speak(Lines.pick("mothership"), true), CONNECT_ONE_SHOT)
+	if dev.active and not dev.args.has("watch"): return
+	if shop.visible: shop.toggle()
+	player.frozen = true; var from := Quaternion.from_euler(Vector3(player.pitch, player.yaw, 0)); var d := Vector3(-1.5, 5, 14) - player.cam.global_position; var to := Quaternion.from_euler(Vector3(atan2(d.y, Vector2(d.x, d.z).length()), atan2(-d.x, -d.z), 0))
+	var tw := create_tween(); tw.tween_method(func(k: float): var e := from.slerp(to, k).get_euler(); player.look(e.y, e.x), 0.0, 1.0, .8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); tw.tween_interval(MotherShip.FALL + .8); tw.tween_callback(func(): player.frozen = false)
 
 ## Ringing pays a little, and more while he is hiding.
 func _rang() -> void:

@@ -37,6 +37,7 @@ func _views() -> void:
 	if args.has("crew"):
 		for q in Crew.KINDS: game.state.levels[q] = mini(int(args.crew), State.ITEMS[q].max)
 		game.refit(); for q in int(args.get("work", "400")): await get_tree().physics_frame
+	if args.has("ship"): game.state.levels.mothership = int(args.ship)
 	if args.has("truck"): for q in State.keys("truck"): game.state.levels[q] = mini(int(args.truck), State.ITEMS[q].max)
 	if args.has("truck"): game.state.in_truck = game.truck.cap() / 2; game.refit(); await frames(int(args.get("work", "400")))
 	if args.get("page", "") == "ending": game.state.seconds = 2900; game.state.window = 4; game.menu.playing = true; game.menu.ending()
@@ -353,3 +354,34 @@ func test_quality() -> void:
 	check(q.at == Quality.STEPS.size() - 1, "as small as it goes"); for i in 5: q.judge(3)
 	check(q.at == Quality.STEPS.size() - 1, "a pause says nothing"); for i in 60 * 260: q.judge(1 / 60.0)
 	check(q.at < Quality.STEPS.size() - 1, "and back up when it goes well, step %d" % q.at); q.free()
+
+## Two of each at most, and going up a level is worth what one more used to be.
+func test_levels() -> void:
+	var s: State = game.state; for k in Crew.KINDS:
+		check(Crew.WEAR[k].size() == State.ITEMS[k].max - 2, k + " has something new for every level")
+		for l in range(1, State.ITEMS[k].max + 1): if absi(State.team(k, l) - State.ITEMS[k].carry * l) > 1: check(false, "%s level %d carries %d" % [k, l, State.team(k, l)])
+	for l in [1, 2, 3, 9, 2]:
+		for k in Crew.KINDS: s.levels[k] = mini(l, State.ITEMS[k].max)
+		game.refit(); check(game.crew.staff.size() == 5 * mini(l, 2), "level %d: %d of them" % [l, game.crew.staff.size()])
+		for h in game.crew.staff: if h.worn.size() != clampi(mini(l, State.ITEMS[h.kind].max) - 2, 0, Crew.WEAR[h.kind].size() - 1) or h.gold != (l == 9): check(false, "%s dressed wrong at %d" % [h.kind, l])
+	for k in Crew.KINDS: s.levels[k] = State.ITEMS[k].max
+	game.refit(); var before := s.paid; await frames(1500); check(s.paid - before > 15000, "all gold, paid %d in 25 s" % (s.paid - before)); check(count() == State.ALL, "count")
+
+## Photographs every outfit: --test=wear (needs WIN=1).
+func test_wear() -> void:
+	game.player.set_physics_process(false); game.hands.visible = false; game.hud.visible = false; game.player.position = Vector3(0, 0, -1.2); game.player.look(PI, -.05); var row := 0
+	for k in Crew.KINDS:
+		var all: Array[Node3D] = []; var top: int = State.ITEMS[k].max
+		for l in range(2, top + 1): var m := Crew.model(game.world.parts, k, l); game.add_child(m); m.scale = Vector3.ONE * (2.4 if k == "pigeon" else .8 if k == "alien" else 1.0); m.position = Vector3((l - 2 - (top - 2) / 2.0) * -1.15 * (1.35 if k == "alien" else 1.0), .75, 1.6); m.rotation.y = PI + .45; all.append(m)
+		await frames(6); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://shots/wear%d.png" % row); row += 1
+		for m in all: m.queue_free()
+
+## Window 4 only: she arrives, drinks, fires, lifts you, and nothing gets lost.
+func test_ship() -> void:
+	var s: State = game.state; s.petty = 9e6; check(not s.open("mothership"), "not before Window 4"); var n: int = game.hill.take(Vector3(0, 0, 13), State.GOALS[2]); s.paid = n; s.window = 3; s.facing = 3; game.fit_office(); game.office.add(Vector3(0, 0, -5), n); s.paid = n; game.refit(); await frames(120); check(game.buy("mothership"), "bought"); var sh: MotherShip = game.crew.ship; check(sh.state == MotherShip.COMING, "on her way")
+	if args.has("film"): game.player.set_physics_process(false); game.player.position = Vector3(1.5, 0, .5); game.player.look(PI + .1, .1); await frames(50); await _film("ship", 6, 24); await frames(60); await _film("shipb", 6, 26)
+	await frames(200); check(sh.state != MotherShip.COMING and is_equal_approx(sh.position.y, MotherShip.HIGH), "in"); check(count() == State.ALL, "count on arrival")
+	for i in 900: await get_tree().physics_frame; if sh.state == MotherShip.BEAM: break
+	game.player.position = Vector3(sh.position.x, game.hill.height_at(sh.position.x, sh.position.z), sh.position.z); var top := 0.0; for i in 120: await get_tree().physics_frame; top = maxf(top, game.player.position.y)
+	check(top > 2, "the beam lifts you, %.1f m" % top); var before := s.paid; await frames(2400); check(s.paid - before > MotherShip.LOADS[0] * 2, "paid %d in 40 s" % (s.paid - before)); check(count() == State.ALL, "count")
+	s.levels.mothership = 3; game.refit(); check(sh.worn == 3, "dressed up"); before = s.paid; await frames(2400); check(s.paid - before > MotherShip.LOADS[2] * 2, "and %d at level 3" % (s.paid - before)); check(count() == State.ALL, "count again")

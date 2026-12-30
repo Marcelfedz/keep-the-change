@@ -94,4 +94,43 @@ for i in range(28):
 g.build("beam")
 m = Mesh(15)  # a mug, for the coffee upgrade, and a poster
 m.cyl(.13, .14, .28, W, at(0, 0, 0), n=22, bev=.02); m.cyl(.115, .115, .01, BOX2, at(0, 0, .137), n=20); m.ring(.08, .02, W, at(.17, 0, 0, rx=math.pi / 2), n=18); m.box((.14, .02, .1), RED, at(0, -.135, 0), bev=.01); [m.rock(.035, FUR2, at(.03 * math.sin(i * 2), 0, .2 + .05 * i), rough=.2, sub=1) for i in range(3)]; m.build("i_coffee", ao=.2, dist=.1)
+
+# ---- what they wear as they go up a level, in the same place as the body it goes on
+def lens(m, x, y, z, r, rim, glass, slot="glow"): m.ring(r, r * .22, rim, at(x, y, z, rx=math.pi / 2), n=20, slot="metal"); m.cyl(r * .95, r * .95, .012, glass, at(x, y - .004, z, rx=math.pi / 2), n=18, slot=slot)
+def crown(m, x, y, z, r): m.cyl(r, r * 1.08, r * .7, YEL, at(x, y, z), n=20, slot="metal"); [m.cyl(r * .26, .002, r * .8, YEL, at(x + r * math.cos(i * T / 6), y + r * math.sin(i * T / 6), z + r * .65), n=6, slot="metal") for i in range(6)]; [m.rock(r * .16, RED if i % 2 else CYAN, at(x + r * 1.05 * math.cos(i * T / 6), y + r * 1.05 * math.sin(i * T / 6), z), rough=0, sub=2, slot="glow") for i in range(6)]
+def bow(m, x, y, z, r, c): [m.cyl(r * .75, r * .15, r, c, at(x + s * r * .55, y, z, ry=-s * math.pi / 2), n=10) for s in (-1, 1)]; m.rock(r * .28, c, at(x, y - .01, z), rough=0, sub=2)
+def flame(m, x, y, z, r): m.cyl(r, .004, r * 4, ORANGE, at(x, y, z - r * 2, rx=math.pi), n=12, slot="glow"); m.cyl(r * .6, .004, r * 2.4, YEL, at(x, y - .002, z - r * 1.2, rx=math.pi), n=10, slot="glow")
+
+w = Mesh(20); w.ring(.1, .013, INK, at(0, -.165, .47, rx=.15), n=22); [lens(w, s * .055, -.245, .468, .046, BRASS, CYAN) for s in (-1, 1)]; w.build("pigeon_w3")
+w = Mesh(21); w.ring(.095, .03, RED, at(0, -.14, .35, rx=.25), n=20); w.box((.07, .3, .02), RED, at(.05, .12, .385, rx=.12, rz=.15), bev=.006); w.box((.06, .24, .02), RED, at(-.03, .1, .372, rx=.05, rz=-.25), bev=.006); w.build("pigeon_w4")
+w = Mesh(22)
+for s in (-1, 1): w.cyl(.045, .045, .2, STEEL, at(s * .052, .12, .36, rx=-.9), n=14, slot="metal", bev=.01); w.cyl(.045, .008, .08, RED, at(s * .052, .01, .45, rx=.67), n=14); w.cyl(.03, .042, .04, INK, at(s * .052, .215, .285, rx=-.9), n=12); w.cyl(.03, .003, .16, ORANGE, at(s * .052, .3, .218, rx=-2.24), n=10, slot="glow")
+w.build("pigeon_w5")
+w = Mesh(23); w.ring(.105, .012, YEL, at(0, -.16, .3, rx=.55), n=24, slot="metal"); w.cyl(.055, .055, .016, YEL, at(0, -.235, .245, rx=1.25), n=20, slot="metal"); w.build("pigeon_w6")
+w = Mesh(24); crown(w, 0, -.155, .6, .075); w.build("pigeon_w7")
+
+w = Mesh(25)
+for s in (-1, 1): w.cyl(.105, .105, .03, MAG, at(s * .115, -.29, .95, rx=math.pi / 2), n=5); w.cyl(.075, .075, .034, INK, at(s * .115, -.293, .95, rx=math.pi / 2), n=18); w.box((.02, .22, .02), MAG, at(s * .22, -.2, .955, rz=s * .3), bev=0)
+w.box((.06, .025, .02), MAG, at(0, -.295, .96), bev=0); w.build("grandma_w3")
+w = Mesh(26); [w.rock(.075, MAG if i % 2 else PINK, at(.24 * math.cos(i * T / 16), .22 * math.sin(i * T / 16), .74 + .02 * math.sin(i * 2)), rough=.5, sub=2, seed=i) for i in range(16)]; [w.rock(.07, MAG if i % 2 else PINK, at(.1, -.25 - .012 * i, .68 - i * .09), rough=.5, sub=2, seed=i + 20) for i in range(4)]; w.build("grandma_w4", ao=.2, dist=.1)
+w = Mesh(27); w.cyl(.13, .13, .62, RED, at(0, .34, .72), n=20, bev=.02); w.cyl(.132, .132, .08, W, at(0, .34, .82), n=20); w.cyl(.132, .132, .08, W, at(0, .34, .6), n=20); w.cyl(.15, .01, .24, YEL, at(0, .34, 1.15), n=20); flame(w, 0, .34, .41, .1)
+for i in range(4): w.box((.02, .16, .2), BLUE, at(.17 * math.cos(i * T / 4 + .78), .34 + .17 * math.sin(i * T / 4 + .78), .47, rz=i * T / 4 - .78), bev=0)
+for s in (-1, 1): w.box((.05, .28, .04), INK, at(s * .13, .16, .74), bev=0)
+w.build("grandma_w5")
+
+w = Mesh(28); [w.box((.03, .03, .1), INK, at(.255 * math.cos(a), -.0, .95 + .27 * math.sin(a), ry=-a), bev=0) for a in [i * math.pi / 11 for i in range(12)]]; [w.cyl(.075, .075, .05, RED, at(s * .265, -.0, .93, ry=math.pi / 2), n=16, bev=.01) for s in (-1, 1)]; w.box((.018, .24, .018), INK, at(-.24, -.14, .86, rz=-.25), bev=0); w.rock(.032, INK, at(-.2, -.26, .85), rough=0, sub=2); w.build("intern_w3")
+w = Mesh(29)
+for i in range(6):
+    z1, z2, y1, y2, r1, r2 = .7 - i * .09, .61 - i * .09, .14 + .035 * i, .175 + .035 * i, .15 + .03 * i, .18 + .03 * i
+    for j in range(4): u, v = -1 + j / 2, -.5 + j / 2; f = lambda t, y: y + .03 * math.cos(t * 6) - .06 * t * t; w.face([(u * r2, f(u, y2), z2), (v * r2, f(v, y2), z2), (v * r1, f(v, y1), z1), (u * r1, f(u, y1), z1)], RED, var=.02); w.face([(u * r1, f(u, y1) - .008, z1), (v * r1, f(v, y1) - .008, z1), (v * r2, f(v, y2) - .008, z2), (u * r2, f(u, y2) - .008, z2)], YEL, var=.02)
+w.ring(.165, .025, YEL, at(0, 0, .69), n=20); w.build("intern_w4")
+w = Mesh(30); w.rock(.15, BLUE, at(0, -.0, 1.17, s=(1.1, 1.1, .6)), rough=0, sub=3); w.cyl(.15, .15, .015, RED, at(0, -.09, 1.17), n=18); w.cyl(.012, .012, .09, BRASS, at(0, 0, 1.29), n=8, slot="metal"); [w.box((.17, .045, .012), YEL if s > 0 else RED, at(s * .09, 0, 1.33, rx=s * .35), bev=0) for s in (-1, 1)]; w.cyl(.06, .06, .016, YEL, at(.1, -.21, .56, rx=1.5), n=18, slot="metal"); w.box((.05, .012, .1), BLUE, at(.1, -.2, .64), bev=0); w.build("intern_w5")
+
+w = Mesh(31); w.cyl(.2, .2, .025, INK, at(-.05, 0, 1.255), n=24); w.cyl(.135, .15, .24, INK, at(-.05, 0, 1.38), n=22, bev=.012); w.cyl(.139, .139, .05, RED, at(-.05, 0, 1.3), n=22); bow(w, 0, -.27, .8, .13, RED); w.build("robot_w3")
+w = Mesh(32)
+for s in (-1, 1):
+    w.box((.2, .34, .22), RED, at(s * .43, .04, .97), bev=.03); w.box((.14, .1, .1), STEEL, at(s * .34, .04, .86), slot="metal", bev=.01)
+    for i in range(4): w.cyl(.036, .036, .06, INK, at(s * .43 + (-.045 if i % 2 else .045), -.14, .97 + (-.05 if i > 1 else .05), rx=math.pi / 2), n=12); w.cyl(.028, .01, .06, YEL, at(s * .43 + (-.045 if i % 2 else .045), -.17, .97 + (-.05 if i > 1 else .05), rx=math.pi / 2), n=12, slot="glow")
+w.build("robot_w4")
+w = Mesh(33); w.cyl(.34, .34, .02, BOX, at(0, 0, .84), n=26); [w.box((.12, .5, .02), BOX, at(s * .36, 0, .88, ry=-s * .7), bev=0) for s in (-1, 1)]; w.cyl(.19, .13, .2, BOX2, at(0, 0, .94), n=20, bev=.02); w.cyl(.192, .185, .04, RED, at(0, 0, .87), n=20); w.cyl(.05, .05, .02, YEL, at(0, -.185, .9, rx=1.4), n=5, slot="metal"); [w.rock(.06, YEL if i % 2 else GREEN2, at(.6 * math.cos(i * T / 12), .6 * math.sin(i * T / 12), .215), rough=0, sub=2, slot="glow") for i in range(12)]; w.build("alien_w3")
 export("crew.glb")
