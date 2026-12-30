@@ -13,7 +13,10 @@ En otros juegos del género limpias un montón. Aquí **molestas a alguien que r
 ## Personajes
 
 - **Tú:** un mapache rencoroso. En primera persona solo se ven las patas.
-- **Gerald:** una tortuga con gafas y corbata. Cuanto más se agobia, más se mete en el caparazón.
+- **Gerald** (ventanilla 1, multas): una tortuga con gafas y corbata. Cuanto más se agobia, más se mete en el caparazón.
+- **Brenda** (2, reclamaciones): una avestruz cariñosa. Esconde la cabeza debajo de la mesa.
+- **Kevin** (3, contabilidad): un pulpo con seis brazos sellando papeles. Quiere volver al mar.
+- **El Director** (4): un hámster en un sillón enorme. En la crisis, da la vuelta al sillón.
 - **El equipo:** palomas con casco, una abuela, becarios, robots y alienígenas.
 
 ## El bucle
@@ -47,6 +50,8 @@ Todo se compra en **The Spite Catalogue** (TAB): un escaparate 3D a la izquierda
 
 ## Las cuatro ventanillas
 
+Cada una está en una pared distinta del edificio, con su funcionario, sus colores y su oficina. Al pagar una, baja la persiana y hay que ir a la siguiente; el equipo y el camión te siguen.
+
 | | Céntimos pagados en total | Hora del día | Sale a la venta |
 |---|---|---|---|
 | 1 | 50.000 | mañana | supercarro, robot, imán |
@@ -54,7 +59,9 @@ Todo se compra en **The Spite Catalogue** (TAB): un escaparate 3D a la izquierda
 | 3 | 500.000 | atardecer | |
 | 4 | 1.000.000 | noche | el final |
 
-El montón es el mismo todo el juego: el millón se ve entero desde el primer segundo y nunca se rellena. Lo pagado se acumula en la oficina de Gerald y lo va enterrando.
+El montón es el mismo todo el juego: el millón se ve entero desde el primer segundo y nunca se rellena. Lo pagado se acumula en la oficina de cada funcionario y lo va enterrando.
+
+**Truco técnico:** la ventanilla en uso siempre es la de delante (z = -3). Al cambiar, el edificio entero gira un cuarto de vuelta con todo lo que hay dentro, y desde dentro no se nota.
 
 **Ritmo:** un bot que siempre compra lo más barato es la referencia (`--test=economy --goal=1000000`).
 

@@ -28,8 +28,8 @@ var player := Player.new()
 
 func _ready() -> void:
 	add_child(world)
-	hill.setup(Rect2(-8.5, 5, 17, 16), 95, 1, 8.3); hill.fill_cone(State.ALL, Vector2(0, 13), 7.4); add_child(hill)
-	office.tallest = 1.95; office.vol = .0006  # they fluff up: at one million the room is full
+	hill.setup(Rect2(-8.5, 4.5, 17, 17), 95, 1, 8.3); hill.fill_cone(State.ALL, Vector2(0, 13), 7.4); add_child(hill)
+	office.tallest = 1.95; fit_office()
 	office.setup(Rect2(-9, -9.5, 18, 6), 80, 2); add_child(office)
 	gerald.game = self; add_child(gerald); coins.gerald = gerald; coins.bonked.connect(func(_p): state.bonks += 1; gerald.bonk())
 	gerald.says.connect(hud.say); gerald.meltdown.connect(_meltdown); rang.connect(_rang)
@@ -48,14 +48,39 @@ func _paid(n: int, at: Vector3) -> void:
 
 func _window_done() -> void:
 	state.window += 1; var w := state.window; hud.pop("WINDOW %d PAID!" % w, 130, Color("6fd28a"), Vector2(800, 400), 1.8); sound.play("fanfare"); shake = 1; gerald.speak(Lines.SAY["win%d" % w][0], true); world.mood(w)
-	if not dev.active or dev.args.has("receipt"): get_tree().create_timer(2.8).timeout.connect(menu.receipt if w < 4 else menu.ending)
+	world.shut = true; sound.spot("shutter", Vector3(0, 3, -3), 2, .8); get_tree().create_timer(2.8).timeout.connect(_closed.bind(w))
+
+func _closed(w: int) -> void:
+	while state.facing < mini(3, w): turn()
+	if w == 4: world.shut = false
+	if not dev.active or dev.args.has("receipt"): menu.receipt() if w < 4 else menu.ending()
+
+## They fluff up, so every office is nearly full when its window is paid.
+func fit_office() -> void: office.vol = 210.0 / (State.GOALS[state.facing] - (State.GOALS[state.facing - 1] if state.facing > 0 else 0))
+
+## The next window is on the wall to your left. The building turns under everything so that it becomes the front one; from the inside nothing moves.
+func turn() -> void:
+	coins.turn(); hill.turn(); state.facing += 1; office.h.fill(0); office.total = 0; office.dirty = true; fit_office(); office.add(Vector3(0, 0, -5), state.here())
+	player.position = World.turned(player.position); player.vel = Vector3(-player.vel.z, player.vel.y, player.vel.x); player.look(player.yaw - PI / 2, player.pitch); hands.yaw -= PI / 2
+	crew.turn(); truck.turn(); lucky.position = World.turned(lucky.position); world.face(state.facing); gerald.become(state.facing); arrived = 0
+
+## A new window opens when you walk up to it, or when it gets tired of waiting.
+var arrived := -1.0
+func _arrive(dt: float) -> void:
+	if arrived < 0: return
+	arrived += dt
+	if world.shut and (arrived > 9 or player.position.z < 5 and absf(player.position.x) < 9): world.shut = false; sound.spot("shutter", Vector3(0, 3, -3), 0, 1.2); gerald.speak(Lines.say("hello", state.facing), true)
+	if not world.shut and (player.position.z < 4 or arrived > 25): arrived = -1
 
 ## After a purchase or a load.
-func refit() -> void: player.speed = 5.0 * state.perk("shoes") * State.TOOLS[state.tool].get("speed", 1.0); hands.equip(); world.mood(state.window, 0.0); truck.refit(); crew.refit()
+func refit() -> void:
+	if world.facing != state.facing: world.face(state.facing)
+	if gerald.who != state.facing: gerald.become(state.facing)
+	player.speed = 5.0 * state.perk("shoes") * State.TOOLS[state.tool].get("speed", 1.0); hands.equip(); world.mood(state.window, 0.0); truck.refit(); crew.refit()
 
 func _process(dt: float) -> void:
 	if state.window < 4: state.seconds += dt
-	income = lerpf(income, _earned / maxf(dt, .001), 1 - exp(-dt * .25)); _earned = 0; shake = maxf(0, shake - dt * 1.8); player.cam.h_offset = randf_range(-.05, .05) * shake * shake; player.cam.v_offset = randf_range(-.05, .05) * shake * shake
+	_arrive(dt); income = lerpf(income, _earned / maxf(dt, .001), 1 - exp(-dt * .25)); _earned = 0; shake = maxf(0, shake - dt * 1.8); player.cam.h_offset = randf_range(-.05, .05) * shake * shake; player.cam.v_offset = randf_range(-.05, .05) * shake * shake
 
 func earn(p: float) -> void:
 	p *= state.perk("spite") * (3 if lucky.frenzy > 0 else 1)

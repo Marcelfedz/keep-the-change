@@ -12,6 +12,7 @@ var nz: int
 var h := PackedFloat32Array()
 var tex: ImageTexture
 var dirty := false
+var coins := MultiMesh.new()
 
 static func coin_mesh(sides := 10, bottom := true) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -44,7 +45,7 @@ func setup(area: Rect2, density: float, rng_seed: int, reach := 99.0) -> void:
 			if p.distance_to(area.get_center()) > reach: continue
 			var b := Basis(Vector3(rng.randf() - .5, 0, rng.randf() - .5).normalized(), rng.randf() * .55) * Basis(Vector3.UP, rng.randf() * TAU)
 			all.append(Transform3D(b, Vector3(clampf(p.x, origin.x, area.end.x), rng.randf() * .06, clampf(p.y, origin.y, area.end.y))))
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = coin_mesh(8, false); mm.instance_count = all.size()
+	var mm := coins; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = coin_mesh(8, false); mm.instance_count = all.size()
 	for i in all.size(): mm.set_instance_transform(i, all[i])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _mat("coin"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(origin.x, -1, origin.y), box.size); add_child(mi)
@@ -58,6 +59,13 @@ func _image() -> Image:
 
 func _process(_dt: float) -> void:
 	if dirty: dirty = false; tex.update(_image())
+
+## A quarter turn, with the building (see World.turned). Only for square piles.
+func turn() -> void:
+	var o := h.duplicate(); var mid := Vector3(origin.x + nx * CELL / 2, 0, origin.y + nz * CELL / 2); var r := Basis(Vector3.UP, -PI / 2)
+	for z in nz: for x in nx: h[x * nx + nx - 1 - z] = o[z * nx + x]
+	for i in coins.instance_count: var t := coins.get_instance_transform(i); coins.set_instance_transform(i, Transform3D(r * t.basis, r * (t.origin - mid) + mid))
+	dirty = true
 
 ## A cone holding exactly n coins.
 func fill_cone(n: int, c: Vector2, r: float) -> void:
