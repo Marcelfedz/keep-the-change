@@ -48,6 +48,8 @@ Todo se compra en **The Spite Catalogue** (TAB): un escaparate 3D a la izquierda
 
 **El camión entra rompiendo la pared** (temblor, cámara, cámara lenta, escombros) y el agujero se queda. Cada nivel de sus mejoras es una pieza nueva: pisos en la caja, ejes, escapes con fuego, alerón, bombonas, reactores, cromados de oro, cartel luminoso y el sobrino asomado al techo. El catálogo enseña tu camión con la pieza siguiente puesta.
 
+**Horas extra:** cada cierto número de monedas pagadas (500 al principio, 40.000 al final) salta un fogonazo y todo el equipo trabaja al doble durante 20 segundos. Una barra bajo la multa dice cuánto falta.
+
 **Penique de la suerte:** cada minuto, más o menos, sale una moneda dorada del montón. Da 15 segundos de puntos triples o un buen pellizco de golpe.
 
 ## Las cuatro ventanillas

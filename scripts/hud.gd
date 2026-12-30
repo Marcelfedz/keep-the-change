@@ -25,6 +25,10 @@ var cargo := ProgressBar.new()
 var cargo_text := Label.new()
 var rate := Label.new()
 var way := Label.new()
+var extra := ProgressBar.new()
+var extra_text := Label.new()
+var extra_fill: StyleBoxFlat
+var white := ColorRect.new()
 const INK := Color("2c2a3a")
 const PAPER := Color("fff3d6")
 
@@ -47,7 +51,9 @@ func _ready() -> void:
 	var b := Panel.new(); b.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(b, Control.PRESET_TOP_RIGHT, Rect2(-354, 18, 330, 86))
 	place(text(mood, 17), Control.PRESET_TOP_RIGHT, Rect2(-340, 22, 220, 34)); place(text(mult, 34, "title", Color("ffcf4a")), Control.PRESET_TOP_RIGHT, Rect2(-124, 18, 96, 48))
 	place(text(tab, 24, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(24, 110, 270, 40))
-	place(text(frenzy, 44, "title", Color("ffcf4a")), Control.PRESET_CENTER_TOP, Rect2(-300, 164, 600, 60)); frenzy.pivot_offset = Vector2(300, 30)
+	place(text(frenzy, 44, "title", Color("ffcf4a")), Control.PRESET_CENTER_TOP, Rect2(-300, 196, 600, 60)); frenzy.pivot_offset = Vector2(300, 30)
+	white.color = Color(.85, .97, 1, 0); white.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(white); white.set_anchors_preset(Control.PRESET_FULL_RECT)
+	extra_fill = box(Color("3a9fd0"), 9, 3, Color(0, 0, 0, 0)); extra.show_percentage = false; extra.max_value = 1; extra.step = 0; extra.add_theme_stylebox_override("background", box(Color(INK, .82), 12, 3)); extra.add_theme_stylebox_override("fill", extra_fill); place(extra, Control.PRESET_CENTER_TOP, Rect2(-150, 162, 300, 30)); extra.pivot_offset = Vector2(150, 15); place(text(extra_text, 16), Control.PRESET_CENTER_TOP, Rect2(-150, 164, 300, 26))
 	cargo.show_percentage = false; cargo.add_theme_stylebox_override("background", box(Color(INK, .82), 14, 4)); cargo.add_theme_stylebox_override("fill", box(Color("c8453a"), 12, 4, Color(0, 0, 0, 0))); place(cargo, Control.PRESET_TOP_RIGHT, Rect2(-354, 114, 330, 40)); place(text(cargo_text, 19), Control.PRESET_TOP_RIGHT, Rect2(-354, 114, 330, 40))
 	place(text(rate, 20, "body"), Control.PRESET_CENTER_TOP, Rect2(-300, 132, 600, 28))
 	fill = box(PAPER, 9); meter.show_percentage = false; meter.add_theme_stylebox_override("background", box(Color(0, 0, 0, .45), 9)); meter.add_theme_stylebox_override("fill", fill); place(meter, Control.PRESET_TOP_RIGHT, Rect2(-338, 66, 298, 22))
@@ -63,6 +69,9 @@ func _ready() -> void:
 func pop(words: String, size: int, c: Color, at := Vector2(800, 380), stay := .9) -> void:
 	var l := text(Label.new(), size, "title", c); l.text = words; add_child(l); l.reset_size(); l.pivot_offset = l.size / 2; l.position = at - l.size / 2; l.rotation = randf_range(-.06, .06); l.scale = Vector2.ONE * .3
 	var tw := l.create_tween(); tw.tween_property(l, "scale", Vector2.ONE, .22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_interval(stay); tw.set_parallel(); tw.tween_property(l, "position:y", l.position.y - 60, .35); tw.tween_property(l, "modulate:a", 0.0, .35); tw.chain().tween_callback(l.queue_free)
+
+## The whole screen, for a blink.
+func flash() -> void: white.color.a = .7; create_tween().tween_property(white, "color:a", 0.0, .5).set_ease(Tween.EASE_OUT)
 
 func say(words: String) -> void:
 	speech.text = words; said = 0; speech.visible_characters = 0; bubble.reset_size()
@@ -89,6 +98,7 @@ func _process(dt: float) -> void:
 	if cargo.visible: cargo_text.text = "CHANGING WINDOWS..." if tr.state == Truck.MOVE else "COMING THROUGH!" if tr.state == Truck.CRASH else "DELIVERING..." if tr.state != Truck.LOAD else "[E] SEND THE TRUCK!" if s.in_truck >= tr.cap() else "TRUCK %s / %s" % [State.commas(s.in_truck), State.commas(tr.cap())]; cargo.modulate = Color.WHITE.lerp(Color(1.5, 1.3, .8), .5 + .5 * sin(Time.get_ticks_msec() * .01)) if s.in_truck >= tr.cap() else Color.WHITE
 	rate.text = "Crew: %s a second" % State.num(game.crew.rate) if game.crew.staff.size() else ""
 	goal.text = "Go to Window %d!" % (s.window + 1) if game.arrived >= 0 and game.world.shut else "Window %d: %s to go" % [s.window + 1, State.commas(State.GOALS[s.window] - s.paid)] if s.window < 4 else "PAID IN FULL"
+	var ov: Overtime = game.overtime; extra.value = ov.left / Overtime.LAST if ov.on() else ov.part(); extra_text.text = "CREW x2!  %d" % ceili(ov.left) if ov.on() else "OVERTIME IN %s" % State.commas(maxi(0, ov.goal - s.paid)); extra_fill.bg_color = Color("6fe0ff") if ov.on() else Color("3a9fd0"); extra.scale = Vector2.ONE * (1 + .04 * sin(Time.get_ticks_msec() * .02) if ov.on() else 1.0); extra.visible = s.window < 4; extra_text.visible = extra.visible
 	var fr: float = game.lucky.frenzy; frenzy.text = "FRENZY x3   %d" % ceili(fr) if fr > 0 else ""; frenzy.scale = Vector2.ONE * (1 + .05 * sin(Time.get_ticks_msec() * .02))
 	meter.value = g.anger; mood.text = "%s: %s" % [g.rig.name.trim_prefix("THE "), g.mood()]; mult.text = "" if g.away > 0 else "x%.1f" % g.mult(); fill.bg_color = Color("6fb27a").lerp(Color("f0b03c"), minf(1, g.anger / 50)).lerp(Color("e0402f"), maxf(0, g.anger / 50 - 1))
 	shown = lerpf(shown, s.fine(), 1 - exp(-dt * 14))

@@ -303,3 +303,13 @@ func test_dressed() -> void:
 	var s: State = game.state; game.player.set_physics_process(false); game.hands.visible = false; game.player.position = Vector3(1.6, 0, 5.6); game.player.look_to(Vector3(5, 1.4, 1.8)); var n := 0; s.levels.truck = 1; game.refit()
 	for k in [[0, 0, 0, 0], [1, 1, 1, 0], [2, 2, 2, 1], [3, 3, 3, 1], [4, 4, 4, 1], [6, 6, 5, 1]]:
 		s.levels.bed = k[0]; s.levels.bulk = k[1]; s.levels.turbo = k[2]; s.levels.nephew = k[3]; s.levels.magnet = k[0]; game.refit(); await frames(70); s.in_truck = game.truck.cap(); await frames(20); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://shots/dress%d.png" % n); n += 1
+
+## Every so many pennies: a flash, twice the crew, and back to normal.
+func test_overtime() -> void:
+	var o: Overtime = game.overtime; var s: State = game.state; seed(6); var seen := 0; var n := 0; var top := 0
+	while n < State.ALL: var g := Overtime.after(n); check(g > n, "goes up") if g <= n else null; top = maxi(top, g - n); n = g; seen += 1
+	check(seen > 50 and top <= 40000, "%d in the whole fine, never more than %d apart" % [seen, top])
+	for k in Crew.KINDS: s.levels[k] = 3
+	s.window = 3; s.facing = 3; game.refit(); await frames(300); o.left = 0; o.goal = 99999999; await frames(500); var a: int = game.crew.delivered; await frames(1100); var plain: int = game.crew.delivered - a; a = o.times; o.aim()
+	n = o.goal - s.paid; game.hill.take(Vector3(0, 0, 13), n); game.office.add(Vector3(0, 0, -5), n); game._paid(n, Hands.TARGET); check(o.on() and o.times == a + 1 , "on"); await _film("over", 6, 16)
+	o.left = 25; o.goal = 99999999; a = game.crew.delivered; await frames(1100); var fast: int = game.crew.delivered - a; check(fast > plain * 1.6, "twice the work: %d against %d" % [fast, plain]); o.left = .1; await frames(20); check(not o.on() and o.tags.is_empty(), "and it ends"); check(count() == State.ALL, "count")

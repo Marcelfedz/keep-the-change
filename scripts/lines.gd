@@ -52,6 +52,7 @@ const SAY := {
 	"bonk3": ["My HAT!", "Do you know how small I am?! That was a CAR!", "I'm telling the mayor. I'm ALSO the mayor."],
 	"meltdown3": ["I'M NOT LOOKING! THIS IS NOT HAPPENING!", "TURNING AROUND! MEETING OVER!", "THE DIRECTOR IS OUT! THE CHAIR SAID SO!"],
 	"back3": ["I have decided that never happened.", "I was thinking. Loudly. With my eyes shut.", "You're still here. I had you removed. In my head."],
+	"overtime": ["Why are they RUNNING?!", "That is NOT union speed!", "Who gave the pigeons espresso?!", "Slow down! There are RULES about joy!"],
 	"side": ["That window is closed too!", "That one isn't even a window. It's decoration!"],
 }
 static var last := {}

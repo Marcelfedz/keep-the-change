@@ -14,6 +14,7 @@ var hands := Hands.new()
 var crew := Crew.new()
 var truck := Truck.new()
 var lucky := Lucky.new()
+var overtime := Overtime.new()
 var income := 0.0  ## points a second, lately
 var shake := 0.0
 var _earned := 0.0
@@ -35,7 +36,7 @@ func _ready() -> void:
 	gerald.says.connect(hud.say); gerald.meltdown.connect(_meltdown); rang.connect(_rang)
 	coins.world = world; coins.hill = hill; coins.office = office; coins.hand = hands.hold_point; coins.paid.connect(_paid); add_child(coins)
 	player.world = world; player.hill = hill; player.position = Vector3(0, 0, 3.2); add_child(player)
-	hands.game = self; player.cam.add_child(hands); crew.game = self; add_child(crew); lucky.game = self; add_child(lucky); truck.game = self; add_child(truck); coins.truck = truck; coins.loaded.connect(func(n, _p): truck.put(n)); truck.tipped.connect(_tipped); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
+	hands.game = self; player.cam.add_child(hands); crew.game = self; add_child(crew); lucky.game = self; add_child(lucky); overtime.game = self; add_child(overtime); truck.game = self; add_child(truck); coins.truck = truck; coins.loaded.connect(func(n, _p): truck.put(n)); truck.tipped.connect(_tipped); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
 	saver.game = self; dev.game = self; add_child(dev); menu.game = self; menu.process_mode = Node.PROCESS_MODE_ALWAYS; sound.process_mode = Node.PROCESS_MODE_ALWAYS; add_child(menu); menu.apply()
 	if dev.active: menu.playing = not dev.args.has("page"); menu.show_page(str(dev.args.get("page", "")))
 	else:
@@ -43,7 +44,7 @@ func _ready() -> void:
 		add_child(saver); menu.show_page("title")
 
 func _paid(n: int, at: Vector3) -> void:
-	state.paid += n; hud.kick = 1; earn(n * gerald.mult()); gerald.coins(n, at)
+	state.paid += n; hud.kick = 1; earn(n * gerald.mult()); gerald.coins(n, at); overtime.paid()
 	while state.window < State.GOALS.size() and state.paid >= State.GOALS[state.window]: _window_done()
 
 func _window_done() -> void:
@@ -77,6 +78,7 @@ func refit() -> void:
 	if world.facing != state.facing: world.face(state.facing)
 	if gerald.who != state.facing: gerald.become(state.facing)
 	player.speed = 5.0 * state.perk("shoes") * State.TOOLS[state.tool].get("speed", 1.0); hands.equip(); world.mood(state.window, 0.0); truck.refit(); crew.refit()
+	if overtime.goal <= state.paid or overtime.since == 0: overtime.aim()
 
 func _process(dt: float) -> void:
 	if state.window < 4: state.seconds += dt

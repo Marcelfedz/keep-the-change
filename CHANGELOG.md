@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.14.0] - 2026-12-30
+
+- Every so many pennies (500 at first, 40,000 at the end) there is a flash, a shock wave and a whistle, and the whole crew works twice as fast for 20 seconds.
+- A bar under the fine shows how close the next one is, and how long it lasts.
+
 ## [0.13.0] - 2026-12-30
 
 - Buying the dump truck now brings down a wall: rumble, slow motion, rubble, a skid, and it parks next to the window. The hole stays.
