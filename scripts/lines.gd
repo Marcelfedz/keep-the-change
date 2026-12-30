@@ -12,6 +12,11 @@ const SAY := {
 	"bonk": ["Ow.", "Counted. With my face.", "That was my good eye.", "Was that a quarter? No. Of course not."],
 	"meltdown": ["THAT'S IT! I'M ON MY BREAK!", "NOT TODAY! WINDOW CLOSED!", "I'M GOING INSIDE. I'M ALWAYS INSIDE. HA!", "NOPE. NOPE. NOPE."],
 	"back": ["...Is it over? Oh. You're still here.", "I counted to ten. In pennies.", "My break was four seconds long. Union rules.", "Next! ...It's you. It's always you."],
+	"pigeon": ["Is that pigeon wearing a hard hat?", "No birds! There is a sign! ...The bird is eating the sign."],
+	"grandma": ["Good morning, madam. Please don't-- oh, she's with YOU.", "She gave me a boiled sweet. I hate how nice that was."],
+	"intern": ["Are you paying that child? ...In WHAT?", "He looks tired. I like him."],
+	"robot": ["It said 'beep'. It said it like a threat.", "They're coming for my job. TAKE IT."],
+	"alien": ["Sir, you can't park that here either.", "First contact, and they bring me PENNIES?!"],
 	"side": ["That window is closed too!", "That one isn't even a window. It's decoration!"],
 }
 static var last := {}

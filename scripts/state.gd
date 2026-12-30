@@ -24,6 +24,12 @@ const TOOLS := [
 ]
 ## Each level multiplies by "by"; the price grows by "up".
 const ITEMS := {
+	"pigeon": {"group": "crew", "name": "Pigeon", "mesh": "pigeon", "joke": "Works for crumbs. Has a union.", "does": "Flies pennies to the window", "cost": 60, "up": 1.9, "max": 8, "carry": 6, "pace": 4.5},
+	"grandma": {"group": "crew", "name": "Grandma", "mesh": "grandma", "joke": "She has all day. And a handbag.", "does": "Carries pennies, slowly, with love", "cost": 500, "up": 1.9, "max": 6, "carry": 60, "pace": 1.7},
+	"intern": {"group": "crew", "name": "Intern", "mesh": "intern", "joke": "Paid in experience.", "does": "Runs pennies around in a box", "cost": 4000, "up": 1.9, "max": 6, "carry": 250, "pace": 3.8},
+	"robot": {"group": "crew", "name": "PENNY-9000", "mesh": "robot", "joke": "It has read the fine print. All of it.", "does": "Never stops. Never blinks.", "cost": 30000, "up": 2.0, "max": 5, "carry": 1200, "pace": 4.0},
+	"alien": {"group": "crew", "name": "Alien", "mesh": "alien", "joke": "Came for our leader. Got a queue number.", "does": "Beams pennies up. Beams them out.", "cost": 250000, "up": 2.2, "max": 4, "carry": 6000, "pace": 5.0},
+	"coffee": {"group": "crew", "name": "Free Coffee", "mesh": "i_coffee", "joke": "Decaf is a crime here.", "does": "Everyone moves faster", "cost": 1500, "up": 3.6, "by": 1.2, "max": 6},
 	"paws": {"group": "you", "name": "Quick Paws", "mesh": "paw_r", "joke": "Raccoon hands. Raccoon rules.", "does": "Grab more at once", "cost": 30, "up": 3.6, "by": 1.3, "max": 6},
 	"pockets": {"group": "you", "name": "Deep Pockets", "mesh": "i_pockets", "joke": "You jingle when you blink.", "does": "Carry more", "cost": 80, "up": 3.6, "by": 1.2, "max": 6},
 	"shoes": {"group": "you", "name": "Comfy Shoes", "mesh": "i_shoes", "joke": "For the long walk to justice.", "does": "Walk faster", "cost": 60, "up": 4.0, "by": 1.1, "max": 5},
@@ -60,6 +66,7 @@ func buy(k: String) -> bool:
 func stat(k: String) -> String:
 	if k == "tool":
 		var t: Dictionary = TOOLS[mini(tool + 1, TOOLS.size() - 1)]; return "Carries %s" % commas(int(t.cap * perk("pockets")))
+	if ITEMS[k].has("carry"): return "%s a trip" % commas(ITEMS[k].carry)
 	var now := perk(k); var arrow := "" if price(k) < 0 else "  >  x%s" % num(now * ITEMS[k].by); return "x%s%s" % [num(now), arrow]
 
 static func num(v: float) -> String: return "%.1f" % v if v < 10 else commas(int(v))

@@ -11,6 +11,7 @@ var hill := Heap.new()
 var office := Heap.new()
 var coins := Coins.new()
 var hands := Hands.new()
+var crew := Crew.new()
 var hud := Hud.new()
 var gerald := Gerald.new()
 var shop := Shop.new()
@@ -29,7 +30,7 @@ func _ready() -> void:
 	gerald.says.connect(hud.say); gerald.meltdown.connect(_meltdown); rang.connect(_rang)
 	coins.world = world; coins.hill = hill; coins.office = office; coins.hand = hands.hold_point; coins.paid.connect(_paid); add_child(coins)
 	player.world = world; player.hill = hill; player.position = Vector3(0, 0, 3.2); add_child(player)
-	hands.game = self; player.cam.add_child(hands); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
+	hands.game = self; player.cam.add_child(hands); crew.game = self; add_child(crew); hud.game = self; add_child(hud); shop.game = self; add_child(shop); sound.game = self; add_child(sound)
 	saver.game = self; dev.game = self; add_child(dev); menu.game = self; menu.process_mode = Node.PROCESS_MODE_ALWAYS; sound.process_mode = Node.PROCESS_MODE_ALWAYS; add_child(menu); menu.apply()
 	if dev.active: menu.playing = not dev.args.has("page"); menu.show_page(str(dev.args.get("page", "")))
 	else:
@@ -45,7 +46,7 @@ func _window_done() -> void:
 	if not dev.active or dev.args.has("receipt"): get_tree().create_timer(2.6).timeout.connect(menu.receipt)
 
 ## After a purchase or a load.
-func refit() -> void: player.speed = 5.0 * state.perk("shoes"); hands.equip()
+func refit() -> void: player.speed = 5.0 * state.perk("shoes"); hands.equip(); crew.refit()
 
 func _process(dt: float) -> void: state.seconds += dt
 
@@ -59,7 +60,9 @@ func _meltdown(bonus: int) -> void:
 
 func buy(what: String) -> bool:
 	if not state.buy(what): return false
-	refit(); bought.emit(what); saver.save(); return true
+	refit(); bought.emit(what)
+	if Lines.SAY.has(what) and state.levels[what] == 1: gerald.speak(Lines.pick(what), true)
+	saver.save(); return true
 
 ## Ringing pays a little, and more while he is hiding.
 func _rang() -> void:

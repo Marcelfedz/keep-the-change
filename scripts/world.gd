@@ -48,6 +48,7 @@ func material(slot: String) -> StandardMaterial3D:
 	match slot:
 		"metal": m.metallic = .55; m.roughness = .35; m.metallic_specular = .6
 		"floor": m.roughness = .4; m.metallic_specular = .45
+		"beam": m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.albedo_color = Color(1, 1, 1, .35)
 		"glass": m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(1, 1, 1, .28); m.roughness = .1
 		"glow": m.emission_enabled = true; m.emission = Color("ffe2a0"); m.emission_energy_multiplier = .45
 	mats[slot] = m; return m

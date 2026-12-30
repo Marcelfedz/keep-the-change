@@ -20,6 +20,7 @@ var speech := Label.new()
 var said := 9.0
 var tab := Label.new()
 var goal := Label.new()
+var rate := Label.new()
 const INK := Color("2c2a3a")
 const PAPER := Color("fff3d6")
 
@@ -42,6 +43,7 @@ func _ready() -> void:
 	var b := Panel.new(); b.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(b, Control.PRESET_TOP_RIGHT, Rect2(-354, 18, 330, 86))
 	place(text(mood, 20), Control.PRESET_TOP_RIGHT, Rect2(-340, 22, 220, 34)); place(text(mult, 34, "title", Color("ffcf4a")), Control.PRESET_TOP_RIGHT, Rect2(-124, 18, 96, 48))
 	place(text(tab, 24, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(24, 110, 270, 40))
+	place(text(rate, 20, "body"), Control.PRESET_CENTER_TOP, Rect2(-300, 132, 600, 28))
 	fill = box(PAPER, 9); meter.show_percentage = false; meter.add_theme_stylebox_override("background", box(Color(0, 0, 0, .45), 9)); meter.add_theme_stylebox_override("fill", fill); place(meter, Control.PRESET_TOP_RIGHT, Rect2(-338, 66, 298, 22))
 	var sb := box(PAPER, 18, 4); sb.set_content_margin_all(16); bubble.add_theme_stylebox_override("panel", sb); bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bubble)
 	speech.add_theme_font_override("font", load("res://ui/body.woff2")); speech.add_theme_font_size_override("font_size", 28); speech.add_theme_color_override("font_color", INK); speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; speech.custom_minimum_size.x = 380; speech.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bubble.add_child(speech)
@@ -67,6 +69,7 @@ func _process(dt: float) -> void:
 	var s: State = game.state; var g: Gerald = game.gerald
 	_speech(dt); points_shown = lerpf(points_shown, s.petty, 1 - exp(-dt * 12)); points.text = State.commas(int(round(points_shown)))
 	var ready_now: bool = game.shop.anything(); tab.visible = not game.shop.visible and (ready_now or s.petty > 0); tab.text = "[TAB] Buy something!" if ready_now else "[TAB] Upgrades"; tab.modulate.a = .8 + .2 * sin(Time.get_ticks_msec() * .008) if ready_now else .55
+	rate.text = "Crew: %s a second" % State.num(game.crew.rate) if game.crew.staff.size() else ""
 	goal.text = "Window 1: %s to go" % State.commas(State.GOALS[0] - s.paid) if s.window == 0 else "Window 1 paid. The heap remembers."
 	meter.value = g.anger; mood.text = "GERALD: " + g.mood(); mult.text = "" if g.away > 0 else "x%.1f" % g.mult(); fill.bg_color = Color("6fb27a").lerp(Color("f0b03c"), minf(1, g.anger / 50)).lerp(Color("e0402f"), maxf(0, g.anger / 50 - 1))
 	shown = lerpf(shown, s.fine(), 1 - exp(-dt * 14))

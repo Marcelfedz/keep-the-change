@@ -22,11 +22,12 @@ var worth := PackedInt32Array()
 var age := PackedFloat32Array()
 var hits := PackedByteArray()
 var dur := PackedFloat32Array()
+var dest: Array[Node3D] = []      ## for SHOW: who catches it; nobody means you
 var free: PackedInt32Array = []
 var mm := MultiMesh.new()
 
 func _ready() -> void:
-	pos.resize(MAX); vel.resize(MAX); org.resize(MAX); state.resize(MAX); worth.resize(MAX); age.resize(MAX); hits.resize(MAX); dur.resize(MAX)
+	pos.resize(MAX); vel.resize(MAX); org.resize(MAX); state.resize(MAX); worth.resize(MAX); age.resize(MAX); hits.resize(MAX); dur.resize(MAX); dest.resize(MAX)
 	mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Heap.coin_mesh(12); mm.instance_count = MAX
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/coin.gdshader")
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 20, 50)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
@@ -34,7 +35,7 @@ func _ready() -> void:
 
 func _hide(i: int) -> void: mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 
-func spawn(p: Vector3, v: Vector3, n: int, st := AIR) -> void:
+func spawn(p: Vector3, v: Vector3, n: int, st := AIR, to: Node3D = null) -> void:
 	var k := -1
 	if free.is_empty():  # full: sweep the oldest coin back to where it came from
 		if n == 0: return
@@ -44,6 +45,7 @@ func spawn(p: Vector3, v: Vector3, n: int, st := AIR) -> void:
 		_settle(k)
 	k = free[-1]; free.resize(free.size() - 1)
 	pos[k] = p; vel[k] = v; worth[k] = n; state[k] = st; age[k] = 0; hits[k] = 0; dur[k] = randf_range(.2, .42)
+	dest[k] = to
 	if st == SHOW: org[k] = p; vel[k] = p + v
 
 ## Several coins sharing n pennies.
@@ -80,7 +82,7 @@ func gather(p: Vector3, r: float, room: int) -> int:
 	for i in MAX:
 		var s := state[i]
 		if (s == REST or s == ROLL or s == SPIN) and worth[i] > 0 and worth[i] <= room - got and Vector2(pos[i].x - p.x, pos[i].z - p.z).length() < r and absf(pos[i].y - p.y) < 1.5:
-			got += worth[i]; state[i] = SHOW; worth[i] = 0; age[i] = 0; org[i] = pos[i]; vel[i] = pos[i] + Vector3(0, .8, 0); dur[i] = randf_range(.18, .3)
+			got += worth[i]; state[i] = SHOW; dest[i] = null; worth[i] = 0; age[i] = 0; org[i] = pos[i]; vel[i] = pos[i] + Vector3(0, .8, 0); dur[i] = randf_range(.18, .3)
 	return got
 
 func _physics_process(dt: float) -> void:
@@ -98,8 +100,12 @@ func _physics_process(dt: float) -> void:
 ## A grabbed coin arcs into your paws.
 func _show(i: int) -> void:
 	var t := age[i] / dur[i]
-	if t >= 1: _done(i); caught.emit(); return
-	t *= t * (1.6 - .6 * t); var to: Vector3 = hand.call(); var p := org[i].lerp(vel[i], t).lerp(vel[i].lerp(to, t), t); pos[i] = p
+	var mine := dest[i] == null
+	if t >= 1 or not (mine or is_instance_valid(dest[i])):
+		_done(i)
+		if mine: caught.emit()
+		return
+	t *= t * (1.6 - .6 * t); var to: Vector3 = hand.call() if mine else dest[i].global_position; var p := org[i].lerp(vel[i], t).lerp(vel[i].lerp(to, t), t); pos[i] = p
 	mm.set_instance_transform(i, Transform3D(_tumble(i).scaled(Vector3.ONE * (1 - t * .35)), p))
 
 func _tumble(i: int) -> Basis: return Basis(Vector3(sin(i), .3, cos(i)).normalized(), age[i] * (9 + i % 5) + i)
