@@ -34,6 +34,9 @@ func _views() -> void:
 	if args.has("tool"): game.state.tool = int(args.tool); game.hands.equip(); game.state.carried = game.state.cap()
 	if args.has("petty"): game.state.petty = float(args.petty)
 	if args.get("page", "") == "receipt": game.state.seconds = 640; game.state.melts = 17; game.menu.playing = true; game.menu.receipt()
+	if args.has("crew"):
+		for q in Crew.KINDS: game.state.levels[q] = mini(int(args.crew), State.ITEMS[q].max)
+		game.refit(); for q in int(args.get("work", "400")): await get_tree().physics_frame
 	if args.has("shop"): game.shop.toggle()
 	if args.has("carry"): game.state.carried = int(args.carry)
 	for v in String(args.views).split(";"):
@@ -48,7 +51,7 @@ func _views() -> void:
 		print("[fps] last view: %.1f" % (150e6 / (Time.get_ticks_usec() - a)))
 	print("[views] ", i, " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)); get_tree().quit()
 
-func count() -> int: return game.hill.total + game.state.carried + game.coins.loose() + game.state.paid
+func count() -> int: return game.hill.total + game.crew.carrying() + game.state.carried + game.coins.loose() + game.state.paid
 
 ## Carries coins like a person would, checking that no penny is lost or invented.
 func test_pay() -> void:
@@ -192,6 +195,21 @@ func test_walk() -> void:
 	p.position = Vector3(5, 0, 5); p.vel = Vector3(0, 6.2, 0); p.on_floor = false; var top := 0.0
 	for i in 80: await get_tree().physics_frame; top = maxf(top, p.position.y)
 	check(top > .8 and p.position.y == 0 and p.on_floor, "jumps %.2f m and lands" % top)
+
+## Everyone works, nobody loses a penny, and they can empty the whole heap.
+func test_crew() -> void:
+	var s: State = game.state
+	for k in Crew.KINDS: s.levels[k] = 1
+	game.refit(); check(game.crew.staff.size() == 5, "five hired"); var busy := {}; seed(int(args.get("seed", "1")))
+	for i in 1500:
+		await get_tree().physics_frame
+		for h in game.crew.staff: if h.state == Crew.THROW: busy[h.kind] = true
+	check(busy.size() == 5, "all of them deliver: %s" % [busy.keys()]); check(count() == State.ALL, "count while they work"); check(s.paid > 5000, "paid %d" % s.paid)
+	for h in game.crew.staff: check(absf(h.node.position.x) < 9 and h.node.position.z > -3 and h.node.position.z < 22, h.kind + " is indoors")
+	var left := 9000; game.office.add(Vector3(0, 0, -5), game.hill.take(Vector3(0, 0, 13), game.hill.total - left)); s.paid = State.ALL - left - s.carried - game.crew.carrying() - game.coins.loose()
+	for i in 3600: await get_tree().physics_frame; if game.hill.total == 0 and game.crew.carrying() == 0 and i % 60 == 0: break
+	check(game.hill.total == 0, "heap emptied, %d left" % game.hill.total); check(count() == State.ALL, "count at the end")
+	s.levels.pigeon = 0; game.refit(); check(game.crew.staff.size() == 4, "one gone")
 
 func _pay_all(n: int) -> void:
 	for i in 50: game.office.add(Vector3(randf_range(-1, 1), 0, -4.6), n / 50)

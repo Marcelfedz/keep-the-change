@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org): PATCH for fixes, polish and documents, MINOR for something new to play with. 1.0.0 will be the Steam release.
 
+## [0.9.0] - 2026-12-30
+
+- Five kinds of helpers fetch pennies on their own and throw them through the side windows, up to 29 at once.
+- Aliens beam coins straight off the top of the heap.
+- Free Coffee makes everyone faster, and the screen shows how many pennies a second they pay.
+- Gerald has something to say about each of them.
+
 ## [0.8.0] - 2026-12-30
 
 - Upgrades are now a catalogue: a stand that turns what you point at, a page with everything for sale, and a stamp when you buy.

@@ -93,12 +93,12 @@ func ray(from: Vector3, dir: Vector3, reach: float) -> Vector3:
 		t += .08
 	return Vector3.INF
 
-## Closest cell that still has coins.
-func nearest(p: Vector3, within := 99.0) -> Vector3:
+## Closest cell with coins piled higher than "least".
+func nearest(p: Vector3, within := 99.0, least := .0005) -> Vector3:
 	var best := within * within; var out := Vector3.INF; var cx := (p.x - origin.x) / CELL; var cz := (p.z - origin.y) / CELL; var g := within / CELL + 1
 	for z in range(maxi(0, int(cz - g)), mini(nz, int(cz + g) + 1)):
 		for x in range(maxi(0, int(cx - g)), mini(nx, int(cx + g) + 1)):
-			if h[z * nx + x] <= .0005: continue
+			if h[z * nx + x] <= least: continue
 			var c := origin + Vector2(x + .5, z + .5) * CELL; var d := c.distance_squared_to(Vector2(p.x, p.z))
 			if d < best: best = d; out = Vector3(c.x, h[z * nx + x], c.y)
 	return out
