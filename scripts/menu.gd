@@ -11,6 +11,9 @@ var set_values := {"music": .8, "effects": .9, "mouse": .5}
 var resume: Button
 var fresh: Button
 var receipt_text: Label
+var receipt_title: Label
+var receipt_note: Label
+var end_text: Label
 var view := Camera3D.new()
 
 func _ready() -> void:
@@ -27,8 +30,11 @@ func _ready() -> void:
 	button(s, "BACK", Rect2(-170, 160, 340, 70), show_page.bind("title"))
 	var k2 := paper("ticket", Vector2(620, 600)); ink(k2, "PARKING FINE", 54, 20); ink(k2, "City Department of Fines", 24, 92, "body"); ink(k2, "OFFENCE", 24, 160); ink(k2, "Parked a bit too well.", 28, 190, "body"); ink(k2, "AMOUNT DUE", 24, 260); ink(k2, "$10,000.00", 80, 290, "title", Color("c8453a")); ink(k2, "Payable at Window 1.\nAll legal currency accepted.", 26, 400, "body")
 	button(pages.ticket, "ALL OF IT?", Rect2(-170, 200, 340, 74), _start)
-	var r := paper("receipt", Vector2(560, 620)); ink(r, "WINDOW 1", 54, 20); ink(r, "PAID", 90, 78, "title", Color("3f9a6a")); receipt_text = ink(r, "", 26, 210, "body"); ink(r, "Window 2 is on its lunch break.\nIt opens in a coming version.", 24, 440, "body", Color("8a5a30"))
-	button(pages.receipt, "KEEP PAYING", Rect2(-170, 210, 340, 74), _start)
+	var r := paper("receipt", Vector2(560, 620)); receipt_title = ink(r, "WINDOW 1", 54, 20); ink(r, "PAID", 90, 78, "title", Color("3f9a6a")); receipt_text = ink(r, "", 26, 210, "body"); receipt_note = ink(r, "", 24, 424, "body", Color("8a5a30"))
+	button(pages.receipt, "NEXT WINDOW", Rect2(-170, 210, 340, 74), _start)
+	var e := paper("ending", Vector2(680, 720)); ink(e, "THE ORIGINAL FINE", 44, 22); ink(e, "It was at the bottom of the heap all along.", 23, 84, "body", Color("8a5a30")); ink(e, "OFFENCE", 22, 134); ink(e, "Parked in Gerald's spot.", 28, 160, "body"); ink(e, "SIGNED", 22, 212); ink(e, "Gerald", 58, 230, "title", Color("3f9a6a")); end_text = ink(e, "", 25, 330, "body")
+	ink(e, "NEW FINE", 22, 482); ink(e, "$10,000.00", 60, 502, "title", Color("c8453a")); ink(e, "One (1) dump truck. Indoors.", 25, 584, "body")
+	button(pages.ending, "PAY IT AGAIN", Rect2(-320, 276, 300, 70), func(): sure = true; _fresh()); button(pages.ending, "STAY HERE", Rect2(20, 276, 300, 70), _start)
 
 func page(n: String) -> Control:
 	var c := Control.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.visible = false; add_child(c); pages[n] = c; return c
@@ -62,7 +68,7 @@ func apply() -> void:
 
 func show_page(n: String) -> void:
 	sure = false; visible = n != ""; for k in pages: pages[k].visible = k == n
-	game.hud.visible = n == ""; game.player.frozen = visible; get_tree().paused = visible and n != "receipt"
+	game.hud.visible = n == ""; game.player.frozen = visible; get_tree().paused = visible and n not in ["receipt", "ending"]
 	if game.shop.visible and visible: game.shop.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if visible else Input.MOUSE_MODE_CAPTURED
 	var any: bool = game.state.paid > 0 or game.state.carried > 0; resume.text = "RESUME" if playing else ("CONTINUE" if any else "PLAY"); fresh.text = "NEW GAME"; fresh.visible = any or playing
@@ -85,7 +91,12 @@ func _start() -> void:
 
 func receipt() -> void:
 	var s: State = game.state
+	var sale: Array = State.TOOLS.filter(func(t): return t.get("win", 0) == s.window).map(func(t): return t.name) + State.ITEMS.values().filter(func(t): return t.get("win", 0) == s.window).map(func(t): return t.name)
+	receipt_title.text = "WINDOW %d" % s.window; receipt_note.text = "Now on sale:\n" + " · ".join(sale) if sale.size() else "One window left.\nGerald has seen things."
 	receipt_text.text = "Time wasted: %d min %02d s\nPennies: %s\nMeltdowns: %d\nCoins to the face: %s\nBell rings: %s" % [int(s.seconds / 60), int(s.seconds) % 60, State.commas(s.paid), s.melts, State.commas(s.bonks), State.commas(s.rings)]; show_page("receipt")
+
+func ending() -> void:
+	var s: State = game.state; end_text.text = "One million pennies in %d min %02d s\n%s meltdowns · %s pennies to the face\n%s bell rings · %d on the payroll" % [int(s.seconds / 60), int(s.seconds) % 60, State.commas(s.melts), State.commas(s.bonks), State.commas(s.rings), game.crew.staff.size()]; show_page("ending")
 
 func _quit() -> void: game.saver.save(); get_tree().quit()
 

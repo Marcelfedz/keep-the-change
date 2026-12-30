@@ -14,7 +14,7 @@ En otros juegos del género limpias un montón. Aquí **molestas a alguien que r
 
 - **Tú:** un mapache rencoroso. En primera persona solo se ven las patas.
 - **Gerald:** una tortuga con gafas y corbata. Cuanto más se agobia, más se mete en el caparazón.
-- **Palomas:** ayudantes que llevan monedas a cambio de nada.
+- **El equipo:** palomas con casco, una abuela, becarios, robots y alienígenas.
 
 ## El bucle
 
@@ -32,39 +32,31 @@ En otros juegos del género limpias un montón. Aquí **molestas a alguien que r
 
 El enfado baja solo si dejas de molestar: premia ir rápido, pero nunca castiga parar.
 
-## Herramientas
+## Catálogo de mejoras
 
-| Herramienta | Carga | Gracia |
-|---|---|---|
-| Patas | 5 | Gerald cuenta en voz alta |
-| Calcetín usado | 30 | huele |
-| Cubo | 120 | |
-| Carretilla | 500 | |
-| Soplador de hojas | chorro | ya no hace falta caminar |
-| Cañón de monedas | 8.000 | puntería opcional |
-| Camión volquete | 40.000 | dentro del edificio |
-| Helicóptero | 150.000 | también dentro del edificio |
+Todo se compra en **The Spite Catalogue** (TAB): un escaparate 3D a la izquierda y todo lo que hay a la venta a la derecha. Lo que aún no toca se ve como silueta. Los números viven en `scripts/state.gd`.
 
-## Mejoras
+| Fila | Qué hay |
+|---|---|
+| Herramientas | patas, calcetín, cubo, carretilla, **supercarro** eléctrico (recoge al conducir contra el montón), **aspiradora** (succiona y escupe desde lejos) |
+| Equipo | paloma, abuela, becario, robot PENNY-9000, alienígena, café gratis |
+| Camión | volquete (se llena y con E se envía: retrocede y vuelca por la ventana lateral), caja mayor, descuento por volumen, el sobrino (lo envía solo), imán gigante (lo llena solo), nitro |
+| Tú | patas rápidas, bolsillos, zapatos, rencor puro, timbre más fuerte, malos modales |
 
-Tarjetas grandes con icono, nivel y precio; casi sin texto.
-
-- **Quick Paws:** coges más por golpe.
-- **Deep Pockets:** cargas más.
-- **Comfy Shoes:** caminas más rápido.
-- **Pure Spite:** más puntos por moneda.
-- **Pigeons:** palomas que trabajan solas.
+**Penique de la suerte:** cada minuto, más o menos, sale una moneda dorada del montón. Da 15 segundos de puntos triples o un buen pellizco de golpe.
 
 ## Las cuatro ventanillas
 
-| | Céntimos | Lugar | Gerald contraataca con |
+| | Céntimos pagados en total | Hora del día | Sale a la venta |
 |---|---|---|---|
-| 1 | 50.000 | Recepción | paciencia |
-| 2 | 150.000 | Oficina | pausa del café, "ventanilla equivocada" |
-| 3 | 300.000 | Archivo | formulario 27-B, recargos |
-| 4 | 500.000 | Cámara acorazada | la dirección |
+| 1 | 50.000 | mañana | supercarro, robot, imán |
+| 2 | 200.000 | tarde | aspiradora, alienígena |
+| 3 | 500.000 | atardecer | |
+| 4 | 1.000.000 | noche | el final |
 
 El montón es el mismo todo el juego: el millón se ve entero desde el primer segundo y nunca se rellena. Lo pagado se acumula en la oficina de Gerald y lo va enterrando.
+
+**Ritmo:** un bot que siempre compra lo más barato es la referencia (`--test=economy --goal=1000000`).
 
 **Final:** al fondo del montón está la multa original. La firmó Gerald, por el sitio donde él aparca siempre. Pagas el último céntimo y te multan por el camión.
 
@@ -85,4 +77,6 @@ El montón es el mismo todo el juego: el millón se ve entero desde el primer se
 5. Sonido.
 6. Guardado, menú y final de la ventanilla 1.
 7. **Parada: jugarlo.** Si coger y lanzar no divierte, se cambia antes de seguir.
-8. Ventanillas 2 a 4, palomas, herramientas grandes, final, página de Steam y demo.
+8. Tras la primera partida (30-12-2026): monedas con peso, catálogo nuevo, equipo, vehículos, camión e imán, cuatro ventanillas y final. Hecho.
+9. **Parada: jugarlo entero.**
+10. Ataques de Gerald (formulario 27-B, recargos), español, página de Steam y demo.

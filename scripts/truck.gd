@@ -51,7 +51,7 @@ func _part(n: String, to: Node3D, p := Vector3.ZERO) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = game.world.parts[n]; m.position = p; to.add_child(m); return m
 
 func owned() -> bool: return game.state.levels.truck > 0
-func cap() -> int: return int(5000 * game.state.perk("bed"))
+func cap() -> int: return int(1500 * game.state.perk("bed"))
 func room() -> int: return cap() - game.state.in_truck if state == LOAD else 0
 func bonus() -> float: return 1.5 * game.state.perk("bulk")
 func pace() -> float: return game.state.perk("turbo")
@@ -81,6 +81,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _physics_process(dt: float) -> void:
 	if not owned(): return
+	if state == LOAD and game.state.in_truck > 0 and game.hill.total == 0 and grip == 0 and t > 6: send()  # the last load goes by itself
 	t += dt; var before := z; var v := pace(); beep -= dt
 	match state:
 		HOME:
@@ -122,7 +123,7 @@ func _magnet(w: World, mat: Material) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Heap.coin_mesh(10); mm.instance_count = 90; clump.multimesh = mm; clump.material_override = mat; clump.visible = false; plate.add_child(clump); plate.position.y = -1.2
 	for i in 90: var r := .72 * sqrt(i / 90.0); mm.set_instance_transform(i, Transform3D(Basis(Vector3(sin(i * 2.1), 0, cos(i * 2.1)), .5 + fmod(i * .37, 1)) * Basis(Vector3.UP, i), Vector3(cos(i * 2.4) * r, -.08 - (1 - r) * .42 * fmod(i * .61, 1), sin(i * 2.4) * r)))
 
-func grip_cap() -> int: return int(600 * game.state.perk("magnet"))
+func grip_cap() -> int: return int(120 * game.state.perk("magnet"))
 
 ## Heap, up, truck, drop. Pennies are not magnetic. Nobody has told it.
 func _swing(dt: float) -> void:

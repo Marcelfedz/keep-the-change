@@ -33,12 +33,15 @@ func _views() -> void:
 	if args.has("melt"): game.gerald.annoy(100)
 	if args.has("tool"): game.state.tool = int(args.tool); game.hands.equip(); game.state.carried = game.state.cap()
 	if args.has("petty"): game.state.petty = float(args.petty)
-	if args.get("page", "") == "receipt": game.state.seconds = 640; game.state.melts = 17; game.menu.playing = true; game.menu.receipt()
+	if args.get("page", "") == "receipt": game.state.seconds = 640; game.state.melts = 17; game.state.window = 1; game.menu.playing = true; game.menu.receipt()
 	if args.has("crew"):
 		for q in Crew.KINDS: game.state.levels[q] = mini(int(args.crew), State.ITEMS[q].max)
 		game.refit(); for q in int(args.get("work", "400")): await get_tree().physics_frame
 	if args.has("truck"): for q in State.keys("truck"): game.state.levels[q] = mini(int(args.truck), State.ITEMS[q].max)
 	if args.has("truck"): game.state.in_truck = game.truck.cap() / 2; game.refit(); await frames(int(args.get("work", "400")))
+	if args.get("page", "") == "ending": game.state.seconds = 2900; game.state.window = 4; game.menu.playing = true; game.menu.ending()
+	if args.has("window"): game.state.window = int(args.window); game.refit()
+	if args.has("lucky"): seed(3); game.lucky.pop()
 	if args.has("shop"): game.shop.toggle()
 	if args.has("carry"): game.state.carried = int(args.carry)
 	for v in String(args.views).split(";"):
@@ -95,34 +98,62 @@ func test_gerald() -> void:
 	game.coins.spawn(Vector3(0, 2, -1), Vector3(0, 1, -9), 1); game.hill.take(Vector3(0, 0, 9), 1); var paid := s.paid; await frames(50); check(s.paid == paid, "the shutter stops coins")
 	game.coins.spawn(Vector3(5, 2, -1), Vector3(0, 1, -9), 1); game.hill.take(Vector3(0, 0, 9), 1); await frames(40); check(s.paid == paid + 1, "the side window does not")
 	await frames(150); check(g.away <= 0 and g.anger < 30, "comes back calm"); await frames(60); check(g.closed == 0, "shutter open")
-	for k in Lines.SAY: check(Lines.pick(k) != Lines.pick(k), "no repeats in " + k)
+	for k in Lines.SAY: if not k.begins_with("win"): check(Lines.pick(k) != Lines.pick(k), "no repeats in " + k)
 
-## Buys in a sensible order while playing the whole of Window 1, and prints how long each step takes.
+## Plays like a person who always buys the cheapest thing, and prints how long each step takes. --goal=1000000 plays the whole fine.
 func test_economy() -> void:
-	var s: State = game.state; var t0 := Engine.get_physics_frames(); var bought: Array[String] = []; var trips := 0; var goal := int(args.get("goal", str(State.GOALS[0]))); var longest := 0; var last := t0
+	var s: State = game.state; var t0 := Engine.get_physics_frames(); var bought: Array[String] = []; var trips := 0; var goal := int(args.get("goal", "8000")); var longest := 0; var last := t0; var p: Player = game.player; var wall := Time.get_ticks_msec(); seed(1)
 	game.bought.connect(func(w): bought.append(w))
-	while s.paid < goal and trips < 200:
-		await reach_hill(); game.hands.auto = true
-		for i in 400:
-			await get_tree().physics_frame
-			if s.carried >= s.cap(): break
-			if i % 60 == 59: await reach_hill()
-		game.hands.auto = false; await frames(10); await go(Vector3(0, 0, .6)); game.player.look_to(Hands.TARGET)
-		while game.gerald.away > 0: await get_tree().physics_frame
-		await frames(12); game.hands.auto = true
-		for i in 200:
-			await get_tree().physics_frame
-			if s.carried == 0: break
-		game.hands.auto = false; await frames(20); trips += 1
-		if args.has("v"): print("[eco] trip %d paid %d carried %d cap %d loose %d pos %s f %d" % [trips, s.paid, s.carried, s.cap(), game.coins.loose(), game.player.position.snappedf(.1), Engine.get_physics_frames() - t0])
-		for k in ["tool", "paws", "pockets", "shoes", "spite"]:
-			if k != "tool" and s.price("tool") > 0 and s.price(k) > s.price("tool") * .3: continue
-			if game.buy(k):
-				var now := Engine.get_physics_frames(); longest = maxi(longest, now - last); last = now
-				if k == "tool": print("[eco] %4d s  %s, paid %d, trip %d" % [(now - t0) / 60, State.TOOLS[s.tool].name, s.paid, trips])
-	var secs := (Engine.get_physics_frames() - t0) / 60
-	print("[eco] %4d s  done, %d trips, %d meltdowns, %d things bought, longest wait %d s, %d points left" % [secs, trips, game.gerald.melts, bought.size(), longest / 60, s.petty])
-	check(s.paid >= goal, "window 1 paid"); check(count() == State.ALL, "count"); check(s.tool >= 3, "reached the wheelbarrow"); check(secs > 240 and secs < 900, "takes between 4 and 15 minutes")
+	while s.paid < goal and trips < 3000:
+		if game.hill.total > 0:
+			await reach_hill(); game.hands.auto = true
+			for i in 400:
+				await get_tree().physics_frame
+				if s.carried >= s.cap() or game.hill.total == 0: break
+				if i % 40 == 39: await reach_hill()
+			game.hands.auto = false; await frames(10)
+		var tr: Truck = game.truck; var by_truck: bool = tr.owned() and tr.state == Truck.LOAD and tr.room() >= s.carried
+		if s.carried > 0:
+			await go(Vector3(1.4, 0, 3.3) if by_truck else Vector3(0, 0, .6)); p.look_to(tr.target() if by_truck else Hands.TARGET)
+			while game.gerald.away > 0 and not by_truck: await get_tree().physics_frame
+			await frames(8); game.hands.auto = true
+			for i in 200:
+				await get_tree().physics_frame
+				if s.carried == 0: break
+			game.hands.auto = false
+		await frames(15); trips += 1
+		if tr.owned() and s.in_truck > tr.cap() * .7: tr.send()
+		while true:
+			var best := ""; var least := 1e12
+			for k in ["tool"] + State.ITEMS.keys(): if s.price(k) >= 0 and s.open(k) and s.price(k) * (.5 if k == "tool" else 1.0) < least: least = s.price(k) * (.5 if k == "tool" else 1.0); best = k
+			if best == "" or not game.buy(best): break
+			var now := Engine.get_physics_frames(); longest = maxi(longest, now - last); last = now
+			if best == "tool" or s.levels[best] == 1 and State.ITEMS[best].group != "you": print("[eco] %5.1f min  %s, paid %d, crew %.0f a second" % [(now - t0) / 3600.0, State.TOOLS[s.tool].name if best == "tool" else State.ITEMS[best].name, s.paid, game.crew.rate])
+		if count() != State.ALL: check(false, "count broke at trip %d: %d" % [trips, count()]); break
+		if args.has("max") and Time.get_ticks_msec() - wall > int(args.max) * 1000: break
+	print("[eco] %5.1f min  end, paid %d, window %d, %d trips, %d meltdowns, %d things bought, longest wait %d s, %d points left, %d s real" % [(Engine.get_physics_frames() - t0) / 3600.0, s.paid, s.window, trips, game.gerald.melts, bought.size(), longest / 60, s.petty, (Time.get_ticks_msec() - wall) / 1000])
+	check(s.paid >= goal, "goal paid"); check(count() == State.ALL, "count"); check(s.tool >= 3 and bought.size() > 25, "wheelbarrow and plenty to buy"); check(longest < 150 * 60, "never two and a half minutes without buying")
+
+## The last stretch with everything bought: the very last penny has to arrive, whatever it was doing.
+func test_finish() -> void:
+	var s: State = game.state; seed(int(args.get("seed", "1"))); var left := 60000; var n: int = game.hill.take(Vector3(0, 0, 13), State.ALL - left); game.office.add(Vector3(0, 0, -5), n); s.paid = n; s.window = 3; s.tool = 5
+	for k in State.ITEMS: s.levels[k] = State.ITEMS[k].max if not args.has("alone") or State.ITEMS[k].group == "you" else 0
+	game.refit(); await frames(200); var p: Player = game.player; var i := 0
+	while s.window < 4 and i < 60:
+		i += 1
+		if game.hill.total > 0: await reach_hill(); game.hands.auto = true; await frames(120); game.hands.auto = false
+		if s.carried > 0: await go(Vector3(0, 0, .6)); p.look_to(Hands.TARGET); await frames(5); game.hands.auto = true; await frames(150); game.hands.auto = false
+		await frames(60)
+	check(s.window == 4 and s.fine() == 0, "paid in full after %d rounds, %d left (hill %d, held %d, crew %d, truck %d, magnet %d, loose %d)" % [i, s.fine(), game.hill.total, s.carried, game.crew.carrying(), s.in_truck, game.truck.grip, game.coins.loose()]); check(count() == State.ALL, "count")
+
+## The golden penny, the four windows and the end.
+func test_windows() -> void:
+	var l: Lucky = game.lucky; var s: State = game.state; seed(2); l.pop(); check(l.visible, "golden penny out"); game.player.position = Vector3(0, 0, 3); await frames(3); game.player.look_to(l.position); check(l.aimed(), "can be aimed at"); game.hands.auto = true; await frames(3); game.hands.auto = false; check(not l.visible and (l.frenzy > 0 or s.petty > 20), "grabbed"); check(s.carried == 0, "and nothing else")
+	l.frenzy = 5; var before := s.petty; game.earn(10); check(is_equal_approx(s.petty - before, 30), "triple points"); await frames(320); check(l.frenzy == 0, "frenzy ends")
+	args["receipt"] = "1"; game.menu.playing = true
+	for w in 4:
+		var n: int = State.GOALS[w] - s.paid; game.hill.take(Vector3(0, 0, 13), n); game.office.add(Vector3(0, 0, -5), n); game._paid(n, Hands.TARGET); check(s.window == w + 1, "window %d" % (w + 1)); await frames(200); check(game.menu.pages["receipt" if w < 3 else "ending"].visible, "its paper"); game.menu._start()
+	check(s.fine() == 0 and count() == State.ALL, "all paid"); await frames(120)
 
 ## What you had is what you get back, even from a damaged file.
 func test_save() -> void:
@@ -206,7 +237,7 @@ func test_crew() -> void:
 	for i in 1500:
 		await get_tree().physics_frame
 		for h in game.crew.staff: if h.state == Crew.THROW: busy[h.kind] = true
-	check(busy.size() == 5, "all of them deliver: %s" % [busy.keys()]); check(count() == State.ALL, "count while they work"); check(s.paid > 5000, "paid %d" % s.paid)
+	check(busy.size() == 5, "all of them deliver: %s" % [busy.keys()]); check(count() == State.ALL, "count while they work"); check(s.paid > 1500, "paid %d" % s.paid)
 	for h in game.crew.staff: check(absf(h.node.position.x) < 9 and h.node.position.z > -3 and h.node.position.z < 22, h.kind + " is indoors")
 	var left := 9000; game.office.add(Vector3(0, 0, -5), game.hill.take(Vector3(0, 0, 13), game.hill.total - left)); s.paid = State.ALL - left - s.carried - game.crew.carrying() - game.coins.loose()
 	for i in 3600: await get_tree().physics_frame; if game.hill.total == 0 and game.crew.carrying() == 0 and i % 60 == 0: break
@@ -217,9 +248,9 @@ func test_crew() -> void:
 func test_truck() -> void:
 	var s: State = game.state; var tr: Truck = game.truck; seed(4); s.tool = 3; s.levels.truck = 1; game.refit(); await frames(300); check(tr.state == Truck.LOAD, "parks inside")
 	var p: Player = game.player; await reach_hill(); game.hands.auto = true; await frames(140); game.hands.auto = false; await go(Vector3(1.6, 0, 3.2)); p.look_to(tr.target()); check(game.hands.at_truck(), "aiming at the truck"); await frames(4); game.hands.auto = true; await frames(130); game.hands.auto = false; await frames(60)
-	check(s.in_truck > 400, "loaded %d of 500" % s.in_truck); check(count() == State.ALL, "count loaded"); var before := s.paid; var had := s.in_truck; check(tr.send(), "sent"); await frames(700)
+	check(s.in_truck > s.cap() * .8, "loaded %d of %d" % [s.in_truck, s.cap()]); check(count() == State.ALL, "count loaded"); var before := s.paid; var had := s.in_truck; check(tr.send(), "sent"); await frames(700)
 	check(s.in_truck == 0 and s.paid - before == had, "tipped %d of %d" % [s.paid - before, had]); check(tr.state == Truck.LOAD, "back home"); check(count() == State.ALL, "count after")
-	s.levels.nephew = 1; s.levels.magnet = 4; s.levels.turbo = 3; game.refit(); before = s.paid; await frames(2400); check(s.paid - before >= 5000, "nephew and magnet paid %d" % (s.paid - before)); check(count() == State.ALL, "count with magnet")
+	s.levels.nephew = 1; s.levels.magnet = 4; s.levels.turbo = 3; game.refit(); before = s.paid; await frames(2400); check(s.paid - before >= tr.cap(), "nephew and magnet paid %d" % (s.paid - before)); check(count() == State.ALL, "count with magnet")
 
 func test_tools() -> void:
 	var s: State = game.state; var p: Player = game.player

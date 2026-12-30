@@ -27,6 +27,8 @@ func _ready() -> void:
 	var m: AudioStreamOggVorbis = load("res://audio/music.ogg"); m.loop = true; music.stream = m; music.bus = "Music"; music.volume_db = -13; add_child(music); music.play()
 	game.grabbed.connect(func(_n): if game.hands.sucks(): play("suck", -7, randf_range(.95, 1.05), .16) else: play("grab", -5))
 	game.thrown.connect(func(_n): if game.hands.sucks(): play("blow", -7, 1.0, .14) else: play("throw", -11, 1.0, .06))
+	game.lucky.popped.connect(func(at: Vector3): spot("lucky", at, -8, 1.3))
+	game.lucky.taken.connect(func(w: String): play("lucky", 0); if w == "frenzy": game.gerald.speak(Lines.pick("frenzy"), true))
 	game.truck.sent.connect(func(): spot("horn", game.truck.position, 2); spot("engine", game.truck.position, 2))
 	game.truck.beeped.connect(func(): spot("reverse", game.truck.position, -4))
 	game.truck.clanked.connect(func(at: Vector3): spot("clank", at, -4, randf_range(.9, 1.1), .1))
@@ -69,4 +71,4 @@ func _process(dt: float) -> void:
 	for h in game.crew.staff:
 		if h.kind == "alien" and h.state == Crew.GRAB and h.t < .1: spot("beam", h.node.position, -6, randf_range(.9, 1.1), .3)
 		elif h.kind == "pigeon" and randf() < dt * .04: spot("coo", h.node.position, -8, randf_range(.9, 1.2), .5)
-	music.pitch_scale = lerpf(music.pitch_scale, 1 + g.anger * .0014, dt * 2)
+	music.pitch_scale = lerpf(music.pitch_scale, 1 + g.anger * .0014 + (.18 if game.lucky.frenzy > 0 else 0.0), dt * 2)

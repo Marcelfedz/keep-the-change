@@ -20,6 +20,7 @@ var speech := Label.new()
 var said := 9.0
 var tab := Label.new()
 var goal := Label.new()
+var frenzy := Label.new()
 var cargo := ProgressBar.new()
 var cargo_text := Label.new()
 var rate := Label.new()
@@ -43,8 +44,9 @@ func _ready() -> void:
 	var a := Panel.new(); a.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); a.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(a, Control.PRESET_TOP_LEFT, Rect2(24, 18, 270, 86))
 	place(text(points, 40, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(24, 18, 270, 54)); var pl := text(Label.new(), 18, "body"); pl.text = "PETTY POINTS"; place(pl, Control.PRESET_TOP_LEFT, Rect2(24, 68, 270, 28))
 	var b := Panel.new(); b.add_theme_stylebox_override("panel", box(Color(INK, .82), 18, 4)); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; place(b, Control.PRESET_TOP_RIGHT, Rect2(-354, 18, 330, 86))
-	place(text(mood, 20), Control.PRESET_TOP_RIGHT, Rect2(-340, 22, 220, 34)); place(text(mult, 34, "title", Color("ffcf4a")), Control.PRESET_TOP_RIGHT, Rect2(-124, 18, 96, 48))
+	place(text(mood, 17), Control.PRESET_TOP_RIGHT, Rect2(-340, 22, 220, 34)); place(text(mult, 34, "title", Color("ffcf4a")), Control.PRESET_TOP_RIGHT, Rect2(-124, 18, 96, 48))
 	place(text(tab, 24, "title", Color("ffcf4a")), Control.PRESET_TOP_LEFT, Rect2(24, 110, 270, 40))
+	place(text(frenzy, 44, "title", Color("ffcf4a")), Control.PRESET_CENTER_TOP, Rect2(-300, 164, 600, 60)); frenzy.pivot_offset = Vector2(300, 30)
 	cargo.show_percentage = false; cargo.add_theme_stylebox_override("background", box(Color(INK, .82), 14, 4)); cargo.add_theme_stylebox_override("fill", box(Color("c8453a"), 12, 4, Color(0, 0, 0, 0))); place(cargo, Control.PRESET_TOP_RIGHT, Rect2(-354, 114, 330, 40)); place(text(cargo_text, 19), Control.PRESET_TOP_RIGHT, Rect2(-354, 114, 330, 40))
 	place(text(rate, 20, "body"), Control.PRESET_CENTER_TOP, Rect2(-300, 132, 600, 28))
 	fill = box(PAPER, 9); meter.show_percentage = false; meter.add_theme_stylebox_override("background", box(Color(0, 0, 0, .45), 9)); meter.add_theme_stylebox_override("fill", fill); place(meter, Control.PRESET_TOP_RIGHT, Rect2(-338, 66, 298, 22))
@@ -75,7 +77,8 @@ func _process(dt: float) -> void:
 	var tr: Truck = game.truck; cargo.visible = tr.owned(); cargo_text.visible = cargo.visible; cargo.max_value = tr.cap(); cargo.value = s.in_truck
 	if cargo.visible: cargo_text.text = "DELIVERING..." if tr.state != Truck.LOAD else "[E] SEND THE TRUCK!" if s.in_truck >= tr.cap() else "TRUCK %s / %s" % [State.commas(s.in_truck), State.commas(tr.cap())]; cargo.modulate = Color.WHITE.lerp(Color(1.5, 1.3, .8), .5 + .5 * sin(Time.get_ticks_msec() * .01)) if s.in_truck >= tr.cap() else Color.WHITE
 	rate.text = "Crew: %s a second" % State.num(game.crew.rate) if game.crew.staff.size() else ""
-	goal.text = "Window 1: %s to go" % State.commas(State.GOALS[0] - s.paid) if s.window == 0 else "Window 1 paid. The heap remembers."
+	goal.text = "Window %d: %s to go" % [s.window + 1, State.commas(State.GOALS[s.window] - s.paid)] if s.window < 4 else "PAID IN FULL"
+	var fr: float = game.lucky.frenzy; frenzy.text = "FRENZY x3   %d" % ceili(fr) if fr > 0 else ""; frenzy.scale = Vector2.ONE * (1 + .05 * sin(Time.get_ticks_msec() * .02))
 	meter.value = g.anger; mood.text = "GERALD: " + g.mood(); mult.text = "" if g.away > 0 else "x%.1f" % g.mult(); fill.bg_color = Color("6fb27a").lerp(Color("f0b03c"), minf(1, g.anger / 50)).lerp(Color("e0402f"), maxf(0, g.anger / 50 - 1))
 	shown = lerpf(shown, s.fine(), 1 - exp(-dt * 14))
 	if absf(shown - s.fine()) < 1: shown = s.fine()
