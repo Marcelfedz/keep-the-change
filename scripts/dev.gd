@@ -313,3 +313,8 @@ func test_overtime() -> void:
 	s.window = 3; s.facing = 3; game.refit(); await frames(300); o.left = 0; o.goal = 99999999; await frames(500); var a: int = game.crew.delivered; await frames(1100); var plain: int = game.crew.delivered - a; a = o.times; o.aim()
 	n = o.goal - s.paid; game.hill.take(Vector3(0, 0, 13), n); game.office.add(Vector3(0, 0, -5), n); game._paid(n, Hands.TARGET); check(o.on() and o.times == a + 1 , "on"); await _film("over", 6, 16)
 	o.left = 25; o.goal = 99999999; a = game.crew.delivered; await frames(1100); var fast: int = game.crew.delivered - a; check(fast > plain * 1.6, "twice the work: %d against %d" % [fast, plain]); o.left = .1; await frames(20); check(not o.on() and o.tags.is_empty(), "and it ends"); check(count() == State.ALL, "count")
+
+## A save from before 0.12 (copy it to user://test_old.json first): same numbers, heap where it was, truck parked by its hole.
+func test_old() -> void:
+	var v: Saver = game.saver; v.path = "user://test_old.json"; check(v.restore(), "loads"); game.refit(); var s: State = game.state
+	check(count() == State.ALL, "count"); check(s.facing == s.window, "at window %d" % (s.facing + 1)); check(game.gerald.who == s.facing and game.world.facing == s.facing, "with %s" % game.gerald.rig.name); check(game.office.total == s.here(), "%d in the office" % game.office.total); check(not game.truck.owned() or game.truck.state == Truck.LOAD, "truck parked"); print("[test] paid %d, tool %s, highest %.2f m" % [s.paid, State.TOOLS[s.tool].name, Array(game.hill.h).max()]); await frames(300); check(count() == State.ALL, "count later")

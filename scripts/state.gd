@@ -24,8 +24,8 @@ const TOOLS := [
 	{"name": "Used Sock", "mesh": "sock", "joke": "Slightly damp.", "cap": 20, "grab": 3, "cost": 40},
 	{"name": "Bucket", "mesh": "bucket", "joke": "Now it's a lifestyle.", "cap": 60, "grab": 9, "cost": 450},
 	{"name": "Wheelbarrow", "mesh": "barrow", "joke": "Squeaks. On purpose.", "cap": 200, "grab": 28, "cost": 5000},
-	{"name": "Supercart", "mesh": "supercart", "joke": "Electric. 0 to petty in 2 seconds.", "cap": 600, "grab": 80, "cost": 80000, "speed": 1.7, "win": 1},
-	{"name": "Penny Vac", "mesh": "vac", "joke": "Sucks. Then blows.", "cap": 2000, "grab": 110, "cost": 420000, "speed": 1.15, "win": 2},
+	{"name": "Supercart", "mesh": "supercart", "joke": "Electric. 0 to petty in 2 seconds.", "cap": 600, "grab": 80, "cost": 40000, "speed": 1.7},
+	{"name": "Penny Vac", "mesh": "vac", "joke": "Sucks. Then blows.", "cap": 1300, "grab": 75, "cost": 240000, "speed": 1.15, "win": 2},
 ]
 ## Each level multiplies by "by"; the price grows by "up".
 const ITEMS := {
